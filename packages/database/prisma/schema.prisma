@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum VegType {
@@ -15,6 +16,7 @@ enum VegType {
 
 enum UserRole {
   USER
+  RESTAURANT
   ADMIN
 }
 
@@ -72,14 +74,15 @@ model Restaurant {
   rating      Decimal  @db.Decimal(3, 2)
   openHours   Json     @map("open_hours")
   isOpen      Boolean  @map("is_open")
-  priceBand   Int      @map("price_band") @db.TinyInt
-  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(0)
+  priceBand   Int      @map("price_band") @db.SmallInt
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   dishes        Dish[]
   carts         Cart[]
-  orders        Order[]
-  confirmations OrderConfirmation[]
+  orders         Order[]
+  confirmations  OrderConfirmation[]
+  managedByUsers User[]              @relation("ManagedRestaurant")
 
   @@index([city], map: "idx_restaurants_city")
   @@index([isOpen], map: "idx_restaurants_is_open")
@@ -95,17 +98,18 @@ model Dish {
   name         String   @map("name") @db.VarChar(255)
   vegType      VegType  @map("veg_type")
   jainFriendly Boolean  @map("jain_friendly")
-  spiceLevel   Int      @map("spice_level") @db.TinyInt
+  spiceLevel   Int      @map("spice_level") @db.SmallInt
   allergens    Json
   price        Decimal  @db.Decimal(10, 2)
   prepMinutes  Int      @map("prep_minutes")
   rating       Decimal  @db.Decimal(3, 2)
-  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(0)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_dishes_restaurant")
-  cartItems  CartItem[]
-  orderItems OrderItem[]
+  restaurant    Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_dishes_restaurant")
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  tasteFeedback TasteFeedback[]
 
   @@index([restaurantId], map: "idx_dishes_restaurant_id")
   @@index([vegType], map: "idx_dishes_veg_type")
@@ -122,8 +126,8 @@ model EvaluationIntent {
   profile         Json
   requestText     String   @map("request_text") @db.Text
   expectedOutcome Json     @map("expected_outcome")
-  createdAt       DateTime @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.DateTime(0)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("evaluation_intents")
 }
@@ -138,8 +142,8 @@ model DatasetImport {
   failedRecords     Int       @map("failed_records")
   status            String    @db.VarChar(30)
   checksum          String    @db.VarChar(128)
-  startedAt         DateTime  @map("started_at") @db.DateTime(0)
-  completedAt       DateTime? @map("completed_at") @db.DateTime(0)
+  startedAt         DateTime  @map("started_at") @db.Timestamptz(3)
+  completedAt       DateTime? @map("completed_at") @db.Timestamptz(3)
   errorReport       Json?     @map("error_report")
 
   @@index([datasetVersion, recordType, status], map: "idx_dataset_imports_version_type_status")
@@ -148,18 +152,21 @@ model DatasetImport {
 }
 
 model User {
-  id               String    @id @db.Char(36)
+  id               String    @id @db.VarChar(36)
   email            String    @unique(map: "uq_users_email") @db.VarChar(255)
   passwordHash     String    @map("password_hash") @db.VarChar(255)
   fullName         String    @map("full_name") @db.VarChar(255)
   phoneNumber      String?   @map("phone_number") @db.VarChar(32)
   role             UserRole  @default(USER)
-  isActive         Boolean   @default(true) @map("is_active")
-  emailVerified    Boolean   @default(false) @map("email_verified")
-  isEvaluationUser Boolean   @default(false) @map("is_evaluation_user")
-  lastLoginAt      DateTime? @map("last_login_at") @db.DateTime(0)
-  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+  isActive            Boolean   @default(true) @map("is_active")
+  emailVerified       Boolean   @default(false) @map("email_verified")
+  isEvaluationUser    Boolean   @default(false) @map("is_evaluation_user")
+  managedRestaurantId String?   @map("managed_restaurant_id") @db.VarChar(10)
+  lastLoginAt         DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  managedRestaurant Restaurant? @relation("ManagedRestaurant", fields: [managedRestaurantId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "users_managed_restaurant_id_fkey")
 
   profile       UserProfile?
   addresses     Address[]
@@ -169,8 +176,17 @@ model User {
   orders        Order[]
   cancellations OrderCancellation[]
   conversations Conversation[]
-  usageRecords  AgentUsageRecord[]
-  notifications Notification[]
+  usageRecords      AgentUsageRecord[]
+  notifications     Notification[]
+  tasteProfile      TasteProfile?
+  tasteCuisines     TasteCuisinePreference[]
+  tasteFeedback     TasteFeedback[]
+  tasteHistory      TasteProfileHistory[]
+  userQuests        UserQuest[]
+  questCompletions  QuestCompletion[]
+  xpTransactions    UserXPTransaction[]
+  userAchievements  UserAchievement[]
+  userStreak        UserStreak?
 
   @@index([role], map: "idx_users_role")
   @@index([isActive], map: "idx_users_is_active")
@@ -179,15 +195,15 @@ model User {
 }
 
 model UserProfile {
-  id              String   @id @db.Char(36)
-  userId          String   @unique(map: "uq_user_profiles_user_id") @map("user_id") @db.Char(36)
+  id              String   @id @db.VarChar(36)
+  userId          String   @unique(map: "uq_user_profiles_user_id") @map("user_id") @db.VarChar(36)
   diet            Diet     @default(VEG)
   allergens       Json
   preferredCity   String?  @map("preferred_city") @db.VarChar(100)
   budget          Decimal? @db.Decimal(10, 2)
-  spicePreference Int?     @map("spice_preference") @db.TinyInt
-  createdAt       DateTime @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.DateTime(0)
+  spicePreference Int?     @map("spice_preference") @db.SmallInt
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_user_profiles_user")
 
@@ -197,8 +213,8 @@ model UserProfile {
 }
 
 model Address {
-  id            String       @id @db.Char(36)
-  userId        String       @map("user_id") @db.Char(36)
+  id            String       @id @db.VarChar(36)
+  userId        String       @map("user_id") @db.VarChar(36)
   label         AddressLabel
   recipientName String       @map("recipient_name") @db.VarChar(255)
   phoneNumber   String       @map("phone_number") @db.VarChar(32)
@@ -212,8 +228,8 @@ model Address {
   latitude      Decimal?     @db.Decimal(10, 7)
   longitude     Decimal?     @db.Decimal(10, 7)
   isDefault     Boolean      @default(false) @map("is_default")
-  createdAt     DateTime     @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt     DateTime     @updatedAt @map("updated_at") @db.DateTime(0)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user          User                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_addresses_user")
   confirmations OrderConfirmation[]
@@ -225,13 +241,13 @@ model Address {
 }
 
 model RefreshToken {
-  id                  String    @id @db.Char(36)
-  userId              String    @map("user_id") @db.Char(36)
-  tokenHash           String    @unique(map: "uq_refresh_tokens_token_hash") @map("token_hash") @db.Char(64)
-  expiresAt           DateTime  @map("expires_at") @db.DateTime(0)
-  revokedAt           DateTime? @map("revoked_at") @db.DateTime(0)
-  replacedByTokenHash String?   @map("replaced_by_token_hash") @db.Char(64)
-  createdAt           DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  id                  String    @id @db.VarChar(36)
+  userId              String    @map("user_id") @db.VarChar(36)
+  tokenHash           String    @unique(map: "uq_refresh_tokens_token_hash") @map("token_hash") @db.VarChar(64)
+  expiresAt           DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt           DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedByTokenHash String?   @map("replaced_by_token_hash") @db.VarChar(64)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   userAgent           String?   @map("user_agent") @db.VarChar(512)
   ipAddress           String?   @map("ip_address") @db.VarChar(45)
 
@@ -244,13 +260,13 @@ model RefreshToken {
 }
 
 model Cart {
-  id           String     @id @db.Char(36)
-  userId       String     @map("user_id") @db.Char(36)
-  activeUserId String?    @unique(map: "uq_carts_active_user_id") @map("active_user_id") @db.Char(36)
+  id           String     @id @db.VarChar(36)
+  userId       String     @map("user_id") @db.VarChar(36)
+  activeUserId String?    @unique(map: "uq_carts_active_user_id") @map("active_user_id") @db.VarChar(36)
   restaurantId String     @map("restaurant_id") @db.VarChar(10)
   status       CartStatus @default(ACTIVE)
-  createdAt    DateTime   @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.DateTime(0)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user          User                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_carts_user")
   restaurant    Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_carts_restaurant")
@@ -265,13 +281,13 @@ model Cart {
 }
 
 model CartItem {
-  id        String   @id @db.Char(36)
-  cartId    String   @map("cart_id") @db.Char(36)
+  id        String   @id @db.VarChar(36)
+  cartId    String   @map("cart_id") @db.VarChar(36)
   dishId    String   @map("dish_id") @db.VarChar(10)
   quantity  Int
   unitPrice Decimal  @map("unit_price") @db.Decimal(10, 2)
-  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_cart_items_cart")
   dish Dish @relation(fields: [dishId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_cart_items_dish")
@@ -283,23 +299,23 @@ model CartItem {
 }
 
 model OrderConfirmation {
-  id                        String    @id @db.Char(36)
-  confirmationIdHash        String    @unique(map: "uq_order_confirmations_hash") @map("confirmation_id_hash") @db.Char(64)
-  userId                    String    @map("user_id") @db.Char(36)
-  cartId                    String    @map("cart_id") @db.Char(36)
+  id                        String    @id @db.VarChar(36)
+  confirmationIdHash        String    @unique(map: "uq_order_confirmations_hash") @map("confirmation_id_hash") @db.VarChar(64)
+  userId                    String    @map("user_id") @db.VarChar(36)
+  cartId                    String    @map("cart_id") @db.VarChar(36)
   restaurantId              String    @map("restaurant_id") @db.VarChar(10)
-  deliveryAddressId         String    @map("delivery_address_id") @db.Char(36)
+  deliveryAddressId         String    @map("delivery_address_id") @db.VarChar(36)
   pricingSnapshot           Json      @map("pricing_snapshot")
   cartSnapshot              Json      @map("cart_snapshot")
   addressSnapshot           Json      @map("address_snapshot")
   specialInstructions       String?   @map("special_instructions") @db.Text
   estimatedDeliveryMinutes  Int?      @map("estimated_delivery_minutes")
   requiresHighValueApproval Boolean   @default(false) @map("requires_high_value_approval")
-  highValueApprovedAt       DateTime? @map("high_value_approved_at") @db.DateTime(0)
-  expiresAt                 DateTime  @map("expires_at") @db.DateTime(0)
-  consumedAt                DateTime? @map("consumed_at") @db.DateTime(0)
-  revokedAt                 DateTime? @map("revoked_at") @db.DateTime(0)
-  createdAt                 DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  highValueApprovedAt       DateTime? @map("high_value_approved_at") @db.Timestamptz(3)
+  expiresAt                 DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt                DateTime? @map("consumed_at") @db.Timestamptz(3)
+  revokedAt                 DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user            User       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_order_confirmations_user")
   cart            Cart       @relation(fields: [cartId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_order_confirmations_cart")
@@ -315,13 +331,13 @@ model OrderConfirmation {
 }
 
 model Order {
-  id                        String      @id @db.Char(36)
+  id                        String      @id @db.VarChar(36)
   orderNumber               String      @unique(map: "uq_orders_order_number") @map("order_number") @db.VarChar(32)
-  userId                    String      @map("user_id") @db.Char(36)
+  userId                    String      @map("user_id") @db.VarChar(36)
   restaurantId              String      @map("restaurant_id") @db.VarChar(10)
-  deliveryAddressId         String      @map("delivery_address_id") @db.Char(36)
+  deliveryAddressId         String      @map("delivery_address_id") @db.VarChar(36)
   deliveryAddressSnapshot   Json        @map("delivery_address_snapshot")
-  confirmationId            String      @unique(map: "uq_orders_confirmation_id") @map("confirmation_id") @db.Char(36)
+  confirmationId            String      @unique(map: "uq_orders_confirmation_id") @map("confirmation_id") @db.VarChar(36)
   status                    OrderStatus @default(PLACED)
   subtotal                  Decimal     @db.Decimal(10, 2)
   deliveryFee               Decimal     @map("delivery_fee") @db.Decimal(10, 2)
@@ -332,15 +348,15 @@ model Order {
   currency                  String      @default("INR") @db.VarChar(3)
   specialInstructions       String?     @map("special_instructions") @db.Text
   estimatedDeliveryMinutes  Int?        @map("estimated_delivery_minutes")
-  simulatorNextTransitionAt DateTime?   @map("simulator_next_transition_at") @db.DateTime(0)
-  placedAt                  DateTime    @map("placed_at") @db.DateTime(0)
-  acceptedAt                DateTime?   @map("accepted_at") @db.DateTime(0)
-  preparingAt               DateTime?   @map("preparing_at") @db.DateTime(0)
-  outForDeliveryAt          DateTime?   @map("out_for_delivery_at") @db.DateTime(0)
-  deliveredAt               DateTime?   @map("delivered_at") @db.DateTime(0)
-  cancelledAt               DateTime?   @map("cancelled_at") @db.DateTime(0)
-  createdAt                 DateTime    @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt                 DateTime    @updatedAt @map("updated_at") @db.DateTime(0)
+  simulatorNextTransitionAt DateTime?   @map("simulator_next_transition_at") @db.Timestamptz(3)
+  placedAt                  DateTime    @map("placed_at") @db.Timestamptz(3)
+  acceptedAt                DateTime?   @map("accepted_at") @db.Timestamptz(3)
+  preparingAt               DateTime?   @map("preparing_at") @db.Timestamptz(3)
+  outForDeliveryAt          DateTime?   @map("out_for_delivery_at") @db.Timestamptz(3)
+  deliveredAt               DateTime?   @map("delivered_at") @db.Timestamptz(3)
+  cancelledAt               DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  createdAt                 DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_orders_user")
   restaurant      Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_orders_restaurant")
@@ -361,14 +377,14 @@ model Order {
 }
 
 model OrderItem {
-  id                String   @id @db.Char(36)
-  orderId           String   @map("order_id") @db.Char(36)
+  id                String   @id @db.VarChar(36)
+  orderId           String   @map("order_id") @db.VarChar(36)
   dishId            String   @map("dish_id") @db.VarChar(10)
   dishNameSnapshot  String   @map("dish_name_snapshot") @db.VarChar(255)
   quantity          Int
   unitPriceSnapshot Decimal  @map("unit_price_snapshot") @db.Decimal(10, 2)
   itemSubtotal      Decimal  @map("item_subtotal") @db.Decimal(10, 2)
-  createdAt         DateTime @default(now()) @map("created_at") @db.DateTime(0)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_order_items_order")
   dish  Dish  @relation(fields: [dishId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_order_items_dish")
@@ -379,13 +395,13 @@ model OrderItem {
 }
 
 model OrderStatusHistory {
-  id             String       @id @db.Char(36)
-  orderId        String       @map("order_id") @db.Char(36)
+  id             String       @id @db.VarChar(36)
+  orderId        String       @map("order_id") @db.VarChar(36)
   previousStatus OrderStatus? @map("previous_status")
   newStatus      OrderStatus  @map("new_status")
   description    String       @db.VarChar(500)
   metadata       Json?
-  createdAt      DateTime     @default(now()) @map("created_at") @db.DateTime(0)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_order_status_history_order")
 
@@ -394,11 +410,11 @@ model OrderStatusHistory {
 }
 
 model OrderCancellation {
-  id          String   @id @db.Char(36)
-  orderId     String   @unique(map: "uq_order_cancellations_order_id") @map("order_id") @db.Char(36)
-  userId      String   @map("user_id") @db.Char(36)
+  id          String   @id @db.VarChar(36)
+  orderId     String   @unique(map: "uq_order_cancellations_order_id") @map("order_id") @db.VarChar(36)
+  userId      String   @map("user_id") @db.VarChar(36)
   reason      String   @db.VarChar(500)
-  cancelledAt DateTime @map("cancelled_at") @db.DateTime(0)
+  cancelledAt DateTime @map("cancelled_at") @db.Timestamptz(3)
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_order_cancellations_order")
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_order_cancellations_user")
@@ -408,12 +424,12 @@ model OrderCancellation {
 }
 
 model Conversation {
-  id           String   @id @db.Char(36)
-  userId       String   @map("user_id") @db.Char(36)
+  id           String   @id @db.VarChar(36)
+  userId       String   @map("user_id") @db.VarChar(36)
   title        String   @db.VarChar(255)
   contextState Json?    @map("context_state")
-  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(0)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(0)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_conversations_user")
   messages     ConversationMessage[]
@@ -424,12 +440,12 @@ model Conversation {
 }
 
 model ConversationMessage {
-  id             String           @id @db.Char(36)
-  conversationId String           @map("conversation_id") @db.Char(36)
+  id             String           @id @db.VarChar(36)
+  conversationId String           @map("conversation_id") @db.VarChar(36)
   role           ConversationRole
   content        String           @db.Text
   metadata       Json?
-  createdAt      DateTime         @default(now()) @map("created_at") @db.DateTime(0)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_conversation_messages_conversation")
 
@@ -438,9 +454,9 @@ model ConversationMessage {
 }
 
 model AgentUsageRecord {
-  id               String   @id @db.Char(36)
-  userId           String   @map("user_id") @db.Char(36)
-  conversationId   String?  @map("conversation_id") @db.Char(36)
+  id               String   @id @db.VarChar(36)
+  userId           String   @map("user_id") @db.VarChar(36)
+  conversationId   String?  @map("conversation_id") @db.VarChar(36)
   modelName        String   @map("model_name") @db.VarChar(120)
   inputTokens      Int?     @map("input_tokens")
   outputTokens     Int?     @map("output_tokens")
@@ -450,7 +466,7 @@ model AgentUsageRecord {
   estimatedCostUsd Decimal? @map("estimated_cost_usd") @db.Decimal(12, 6)
   status           String   @db.VarChar(30)
   errorCode        String?  @map("error_code") @db.VarChar(80)
-  createdAt        DateTime @default(now()) @map("created_at") @db.DateTime(0)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_agent_usage_user")
   conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_agent_usage_conversation")
@@ -461,16 +477,16 @@ model AgentUsageRecord {
 }
 
 model Notification {
-  id        String           @id @db.Char(36)
-  userId    String           @map("user_id") @db.Char(36)
-  orderId   String           @map("order_id") @db.Char(36)
+  id        String           @id @db.VarChar(36)
+  userId    String           @map("user_id") @db.VarChar(36)
+  orderId   String           @map("order_id") @db.VarChar(36)
   type      NotificationType
   title     String           @db.VarChar(180)
   message   String           @db.VarChar(500)
   isRead    Boolean          @default(false) @map("is_read")
   eventKey  String           @unique(map: "uq_notifications_event_key") @map("event_key") @db.VarChar(128)
-  createdAt DateTime         @default(now()) @map("created_at") @db.DateTime(0)
-  readAt    DateTime?        @map("read_at") @db.DateTime(0)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_notifications_user")
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_notifications_order")
@@ -481,7 +497,7 @@ model Notification {
 }
 
 model EvaluationRun {
-  id             String                 @id @db.Char(36)
+  id             String                 @id @db.VarChar(36)
   runName        String                 @map("run_name") @db.VarChar(180)
   environment    String                 @db.VarChar(50)
   model          String                 @db.VarChar(120)
@@ -492,9 +508,9 @@ model EvaluationRun {
   failed         Int                    @default(0)
   errored        Int                    @default(0)
   skipped        Int                    @default(0)
-  startedAt      DateTime               @map("started_at") @db.DateTime(0)
-  completedAt    DateTime?              @map("completed_at") @db.DateTime(0)
-  createdAt      DateTime               @default(now()) @map("created_at") @db.DateTime(0)
+  startedAt      DateTime               @map("started_at") @db.Timestamptz(3)
+  completedAt    DateTime?              @map("completed_at") @db.Timestamptz(3)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
 
   caseResults EvaluationCaseResult[]
 
@@ -504,8 +520,8 @@ model EvaluationRun {
 }
 
 model EvaluationCaseResult {
-  id              String                @id @db.Char(36)
-  evaluationRunId String                @map("evaluation_run_id") @db.Char(36)
+  id              String                @id @db.VarChar(36)
+  evaluationRunId String                @map("evaluation_run_id") @db.VarChar(36)
   intentId        Int                   @map("intent_id")
   category        String                @db.VarChar(60)
   status          String                @db.VarChar(20)
@@ -518,7 +534,7 @@ model EvaluationCaseResult {
   outputTokens    Int?                  @map("output_tokens")
   estimatedCost   Decimal?              @map("estimated_cost") @db.Decimal(12, 6)
   failureReason   String?               @map("failure_reason") @db.Text
-  createdAt       DateTime              @default(now()) @map("created_at") @db.DateTime(0)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
 
   run        EvaluationRun         @relation(fields: [evaluationRunId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_eval_cases_run")
   toolTraces EvaluationToolTrace[]
@@ -530,15 +546,15 @@ model EvaluationCaseResult {
 }
 
 model EvaluationToolTrace {
-  id                     String   @id @db.Char(36)
-  evaluationCaseResultId String   @map("evaluation_case_result_id") @db.Char(36)
+  id                     String   @id @db.VarChar(36)
+  evaluationCaseResultId String   @map("evaluation_case_result_id") @db.VarChar(36)
   toolName               String   @map("tool_name") @db.VarChar(80)
   sanitizedArguments     Json?    @map("sanitized_arguments")
   sanitizedResult        Json?    @map("sanitized_result")
   executionTimeMs        Int      @map("execution_time_ms")
   success                Boolean
   errorCategory          String?  @map("error_category") @db.VarChar(80)
-  createdAt              DateTime @default(now()) @map("created_at") @db.DateTime(0)
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   caseResult EvaluationCaseResult @relation(fields: [evaluationCaseResultId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_eval_traces_case")
 
@@ -548,17 +564,248 @@ model EvaluationToolTrace {
 }
 
 model EvaluationViolation {
-  id                     String   @id @db.Char(36)
-  evaluationCaseResultId String   @map("evaluation_case_result_id") @db.Char(36)
+  id                     String   @id @db.VarChar(36)
+  evaluationCaseResultId String   @map("evaluation_case_result_id") @db.VarChar(36)
   violationType          String   @map("violation_type") @db.VarChar(60)
   severity               String   @db.VarChar(20)
   description            String   @db.VarChar(500)
   evidence               Json?
-  createdAt              DateTime @default(now()) @map("created_at") @db.DateTime(0)
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   caseResult EvaluationCaseResult @relation(fields: [evaluationCaseResultId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_eval_violations_case")
 
   @@index([evaluationCaseResultId], map: "idx_eval_violations_case_id")
   @@index([violationType, severity], map: "idx_eval_violations_type_severity")
   @@map("evaluation_violations")
+}
+
+enum AdventureMode {
+  COMFORT
+  BALANCED
+  EXPLORER
+}
+
+enum TasteFeedbackType {
+  VIEW
+  LIKE
+  DISLIKE
+  ADD_TO_CART
+  ORDER_COMPLETED
+  RATING
+}
+
+model TasteProfile {
+  id                   String        @id @db.VarChar(36)
+  userId               String        @unique(map: "uq_taste_profiles_user_id") @map("user_id") @db.VarChar(36)
+  onboardingCompleted  Boolean       @default(false) @map("onboarding_completed")
+  spicePreference      Int?          @map("spice_preference") @db.SmallInt
+  sweetnessPreference  Int?          @map("sweetness_preference") @db.SmallInt
+  tanginessPreference  Int?          @map("tanginess_preference") @db.SmallInt
+  savouryPreference    Int?          @map("savoury_preference") @db.SmallInt
+  creaminessPreference Int?          @map("creaminess_preference") @db.SmallInt
+  explorationLevel     Int           @default(50) @map("exploration_level") @db.SmallInt
+  adventureMode        AdventureMode @default(BALANCED) @map("adventure_mode")
+  traditionPreference  String?       @map("tradition_preference") @db.VarChar(20)
+  favouriteIngredients Json          @default("[]") @map("favourite_ingredients")
+  dislikedIngredients  Json          @default("[]") @map("disliked_ingredients")
+  favouriteCategories  Json          @default("[]") @map("favourite_categories")
+  inferredSpiceScore   Decimal?      @map("inferred_spice_score") @db.Decimal(4, 2)
+  explicitFields       Json          @default("[]") @map("explicit_fields")
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_taste_profiles_user")
+
+  @@map("taste_profiles")
+}
+
+model TasteCuisinePreference {
+  id              String   @id @db.VarChar(36)
+  userId          String   @map("user_id") @db.VarChar(36)
+  cuisine         String   @db.VarChar(100)
+  preferenceScore Decimal  @default(50) @map("preference_score") @db.Decimal(5, 2)
+  explicitScore   Decimal? @map("explicit_score") @db.Decimal(5, 2)
+  inferredScore   Decimal  @default(0) @map("inferred_score") @db.Decimal(5, 2)
+  source          String   @default("EXPLICIT") @db.VarChar(20)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_taste_cuisine_user")
+
+  @@unique([userId, cuisine], map: "uq_taste_cuisine_user_cuisine")
+  @@index([userId, preferenceScore], map: "idx_taste_cuisine_user_score")
+  @@map("taste_cuisine_preferences")
+}
+
+model TasteFeedback {
+  id           String            @id @db.VarChar(36)
+  userId       String            @map("user_id") @db.VarChar(36)
+  dishId       String            @map("dish_id") @db.VarChar(10)
+  feedbackType TasteFeedbackType @map("feedback_type")
+  rating       Int?              @db.SmallInt
+  source       String            @default("USER") @db.VarChar(30)
+  dedupeKey    String?           @unique(map: "uq_taste_feedback_dedupe") @map("dedupe_key") @db.VarChar(160)
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_taste_feedback_user")
+  dish Dish @relation(fields: [dishId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_taste_feedback_dish")
+
+  @@index([userId, createdAt], map: "idx_taste_feedback_user_created")
+  @@index([userId, dishId], map: "idx_taste_feedback_user_dish")
+  @@index([feedbackType], map: "idx_taste_feedback_type")
+  @@map("taste_feedback")
+}
+
+model TasteProfileHistory {
+  id              String   @id @db.VarChar(36)
+  userId          String   @map("user_id") @db.VarChar(36)
+  reason          String   @db.VarChar(40)
+  profileSnapshot Json     @map("profile_snapshot")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_taste_history_user")
+
+  @@index([userId, createdAt], map: "idx_taste_history_user_created")
+  @@map("taste_profile_history")
+}
+
+enum QuestType {
+  DAILY
+  CUISINE_EXPLORER
+  BUDGET_CHALLENGE
+  SMART_DISCOVERY
+}
+
+enum QuestStatus {
+  ACTIVE
+  COMPLETED
+  CLAIMED
+  EXPIRED
+}
+
+model QuestTemplate {
+  id                    String    @id @db.VarChar(36)
+  slug                  String    @unique(map: "uq_quest_templates_slug") @db.VarChar(80)
+  type                  QuestType
+  title                 String    @db.VarChar(160)
+  description           String    @db.VarChar(500)
+  xpReward              Int       @map("xp_reward")
+  targetCount           Int       @default(1) @map("target_count")
+  maxBudget             Decimal?  @map("max_budget") @db.Decimal(10, 2)
+  minRating             Decimal?  @map("min_rating") @db.Decimal(3, 2)
+  cuisineRequired       Boolean   @default(false) @map("cuisine_required")
+  newRestaurantRequired Boolean   @default(false) @map("new_restaurant_required")
+  isActive              Boolean   @default(true) @map("is_active")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  userQuests UserQuest[]
+
+  @@map("quest_templates")
+}
+
+model UserQuest {
+  id                 String      @id @db.VarChar(36)
+  userId             String      @map("user_id") @db.VarChar(36)
+  templateId         String?     @map("template_id") @db.VarChar(36)
+  type               QuestType
+  title              String      @db.VarChar(160)
+  description        String      @db.VarChar(500)
+  aiNarrative        String?     @map("ai_narrative") @db.VarChar(500)
+  targetCuisine      String?     @map("target_cuisine") @db.VarChar(100)
+  targetRestaurantId String?     @map("target_restaurant_id") @db.VarChar(10)
+  targetDishId       String?     @map("target_dish_id") @db.VarChar(10)
+  maxBudget          Decimal?    @map("max_budget") @db.Decimal(10, 2)
+  minRating          Decimal?    @map("min_rating") @db.Decimal(3, 2)
+  targetCount        Int         @default(1) @map("target_count")
+  currentCount       Int         @default(0) @map("current_count")
+  xpReward           Int         @map("xp_reward")
+  status             QuestStatus @default(ACTIVE)
+  periodKey          String      @map("period_key") @db.VarChar(32)
+  dedupeKey          String      @unique(map: "uq_user_quests_dedupe") @map("dedupe_key") @db.VarChar(160)
+  criteria           Json        @default("{}")
+  recommendedDishes  Json        @default("[]") @map("recommended_dishes")
+  expiresAt          DateTime    @map("expires_at") @db.Timestamptz(3)
+  completedAt        DateTime?   @map("completed_at") @db.Timestamptz(3)
+  claimedAt          DateTime?   @map("claimed_at") @db.Timestamptz(3)
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_user_quests_user")
+  template   QuestTemplate?   @relation(fields: [templateId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_user_quests_template")
+  completion QuestCompletion?
+
+  @@index([userId, status], map: "idx_user_quests_user_status")
+  @@index([userId, type, periodKey], map: "idx_user_quests_user_type_period")
+  @@index([expiresAt], map: "idx_user_quests_expires_at")
+  @@map("user_quests")
+}
+
+model QuestCompletion {
+  id                String   @id @db.VarChar(36)
+  userId            String   @map("user_id") @db.VarChar(36)
+  questId           String   @unique(map: "uq_quest_completions_quest") @map("quest_id") @db.VarChar(36)
+  orderId           String?  @map("order_id") @db.VarChar(36)
+  qualifyingDishId  String?  @map("qualifying_dish_id") @db.VarChar(10)
+  qualifyingCuisine String?  @map("qualifying_cuisine") @db.VarChar(100)
+  qualifyingTotal   Decimal? @map("qualifying_total") @db.Decimal(10, 2)
+  xpAwarded         Int      @map("xp_awarded")
+  idempotencyKey    String   @unique(map: "uq_quest_completions_idempotency") @map("idempotency_key") @db.VarChar(160)
+  verificationNotes Json     @default("{}") @map("verification_notes")
+  completedAt       DateTime @default(now()) @map("completed_at") @db.Timestamptz(3)
+
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_quest_completions_user")
+  quest UserQuest @relation(fields: [questId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_quest_completions_quest")
+
+  @@index([userId, completedAt], map: "idx_quest_completions_user_completed")
+  @@index([orderId], map: "idx_quest_completions_order_id")
+  @@map("quest_completions")
+}
+
+model UserXPTransaction {
+  id             String   @id @db.VarChar(36)
+  userId         String   @map("user_id") @db.VarChar(36)
+  questId        String?  @map("quest_id") @db.VarChar(36)
+  orderId        String?  @map("order_id") @db.VarChar(36)
+  amount         Int
+  reason         String   @db.VarChar(120)
+  idempotencyKey String   @unique(map: "uq_user_xp_idempotency") @map("idempotency_key") @db.VarChar(160)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_user_xp_user")
+
+  @@index([userId, createdAt], map: "idx_user_xp_user_created")
+  @@map("user_xp_transactions")
+}
+
+model UserAchievement {
+  id          String   @id @db.VarChar(36)
+  userId      String   @map("user_id") @db.VarChar(36)
+  badgeCode   String   @map("badge_code") @db.VarChar(60)
+  title       String   @db.VarChar(120)
+  description String   @db.VarChar(300)
+  xpBonus     Int      @default(0) @map("xp_bonus")
+  unlockedAt  DateTime @default(now()) @map("unlocked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_user_achievements_user")
+
+  @@unique([userId, badgeCode], map: "uq_user_achievements_user_badge")
+  @@index([userId, unlockedAt], map: "idx_user_achievements_user_unlocked")
+  @@map("user_achievements")
+}
+
+model UserStreak {
+  id                    String   @id @db.VarChar(36)
+  userId                String   @unique(map: "uq_user_streaks_user_id") @map("user_id") @db.VarChar(36)
+  currentStreak         Int      @default(0) @map("current_streak")
+  longestStreak         Int      @default(0) @map("longest_streak")
+  lastActivityDate      String?  @map("last_activity_date") @db.VarChar(10)
+  totalXp               Int      @default(0) @map("total_xp")
+  level                 Int      @default(1)
+  completedQuestsCount  Int      @default(0) @map("completed_quests_count")
+  exploredCuisinesCount Int      @default(0) @map("explored_cuisines_count")
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_user_streaks_user")
+
+  @@map("user_streaks")
 }

@@ -4,7 +4,7 @@ import React, { use, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, RefreshCw, Wifi, WifiOff, XCircle } from "lucide-react";
 import { ProtectedRoute } from "@/components/feedback/protected-route";
-import { ErrorState, Skeleton } from "@/components/feedback/states";
+import { ErrorState, OrderTrackingSkeleton } from "@/components/feedback/states";
 import { DeliveryProgressVisual } from "@/components/orders/delivery-progress-visual";
 import { OrderStatusTimeline } from "@/components/orders/order-status-timeline";
 import { Badge } from "@/components/ui/badge";
@@ -69,12 +69,7 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-        <Skeleton className="h-8 w-44" />
-        <Skeleton className="mt-6 h-40 rounded-xl" />
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
-          <Skeleton className="h-72 rounded-xl lg:col-span-7" />
-          <Skeleton className="h-72 rounded-xl lg:col-span-5" />
-        </div>
+        <OrderTrackingSkeleton />
       </div>
     );
   }

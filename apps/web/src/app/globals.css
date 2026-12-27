@@ -7,10 +7,16 @@
   --color-primary-soft: var(--tg-primary-soft);
   --color-primary-foreground: var(--tg-primary-foreground);
 
+  --color-olive: var(--tg-olive);
+  --color-olive-soft: var(--tg-olive-soft);
+
   --color-accent: var(--tg-accent);
   --color-accent-hover: var(--tg-accent-hover);
   --color-accent-soft: var(--tg-accent-soft);
   --color-accent-foreground: var(--tg-accent-foreground);
+
+  --color-citrus: var(--tg-citrus);
+  --color-citrus-soft: var(--tg-citrus-soft);
 
   --color-secondary: var(--tg-secondary);
   --color-secondary-hover: var(--tg-secondary-hover);
@@ -21,6 +27,7 @@
   --color-surface-elevated: var(--tg-surface-elevated);
   --color-surface-muted: var(--tg-surface-muted);
   --color-surface-ink: var(--tg-surface-ink);
+  --color-surface-ink-elevated: var(--tg-surface-ink-elevated);
 
   --color-foreground: var(--tg-text);
   --color-muted-foreground: var(--tg-text-secondary);
@@ -53,6 +60,7 @@
     font-family: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
     overflow-x: clip;
   }
 
@@ -86,7 +94,6 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Editorial hairline divider */
 .hairline {
   border-color: var(--tg-border);
 }
@@ -95,12 +102,61 @@
 .canvas-editorial {
   background-color: var(--tg-bg);
   background-image: radial-gradient(
-    rgba(26, 58, 47, 0.035) 0.75px,
+    rgba(26, 58, 47, 0.032) 0.75px,
     transparent 0.75px
   );
-  background-size: 20px 20px;
+  background-size: 22px 22px;
 }
 
+/* GPU-friendly shimmer skeleton using transform only */
+@keyframes tg-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.tg-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--tg-secondary) 82%, transparent);
+}
+
+.tg-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 253, 249, 0.55) 50%,
+    transparent 100%
+  );
+  animation: tg-shimmer 1.5s var(--tg-ease-out) infinite;
+}
+
+/* Subtle interactive elevation helper */
+.tg-card-interactive {
+  transition:
+    transform var(--tg-dur-fast) var(--tg-ease-out),
+    box-shadow var(--tg-dur-fast) var(--tg-ease-out),
+    border-color var(--tg-dur-fast) var(--tg-ease-out);
+}
+
+.tg-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--tg-shadow-md);
+  border-color: var(--tg-border-strong);
+}
+
+.tg-card-interactive:active {
+  transform: translateY(0) scale(0.995);
+}
+
+/* Warm scrollbars on horizontal carousels */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -108,6 +164,45 @@
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Silky GPU-composited marquee ticker */
+@keyframes tg-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.tg-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: tg-marquee 32s linear infinite;
+}
+
+.tg-marquee:hover .tg-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Smooth float animation for hero accent elements */
+@keyframes tg-float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+.tg-float-slow {
+  animation: tg-float-slow 6s ease-in-out infinite;
+}
+
+.tg-float-slow-delayed {
+  animation: tg-float-slow 7.5s ease-in-out 1.4s infinite;
 }
 
 /* Respect reduced motion globally */
@@ -119,5 +214,12 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .tg-skeleton::after,
+  .tg-marquee-track,
+  .tg-float-slow,
+  .tg-float-slow-delayed {
+    animation: none !important;
   }
 }

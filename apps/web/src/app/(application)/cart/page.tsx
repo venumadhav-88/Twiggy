@@ -11,8 +11,9 @@ import {
   Store,
   Trash2,
 } from "lucide-react";
+import { AnimatedValue } from "@/components/animation/motion-primitives";
 import { ProtectedRoute } from "@/components/feedback/protected-route";
-import { EmptyState, ErrorState, Skeleton } from "@/components/feedback/states";
+import { CartSkeleton, EmptyState, ErrorState, Skeleton } from "@/components/feedback/states";
 import { AllergenList, DietaryMark } from "@/components/menu/dietary-badges";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -60,9 +61,11 @@ function CartContent() {
 
   if (isLoading && cart.itemCount === 0) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-        <Skeleton className="h-9 w-40" />
-        <Skeleton className="mt-6 h-56 rounded-xl" />
+      <div className="mx-auto max-w-[var(--tg-container-max)] px-4 py-10 sm:px-6 lg:px-8">
+        <Skeleton className="h-9 w-48" />
+        <div className="mt-8">
+          <CartSkeleton />
+        </div>
       </div>
     );
   }
@@ -229,14 +232,14 @@ function CartContent() {
               <dl className="mt-5 space-y-3 border-t border-border pt-4 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Items</dt>
-                  <dd className="font-semibold text-foreground tabular-price">
-                    {cart.itemCount}
+                  <dd className="overflow-hidden font-semibold text-foreground tabular-price">
+                    <AnimatedValue value={cart.itemCount} />
                   </dd>
                 </div>
                 <div className="flex justify-between border-t border-border pt-3 text-base">
                   <dt className="font-semibold text-foreground">Subtotal</dt>
-                  <dd className="font-bold text-primary tabular-price">
-                    {formatInr(cart.subtotal)}
+                  <dd className="overflow-hidden font-bold text-primary tabular-price">
+                    <AnimatedValue value={formatInr(cart.subtotal)} />
                   </dd>
                 </div>
               </dl>

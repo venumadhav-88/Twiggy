@@ -2,6 +2,7 @@ import type { LanguageModel } from "ai";
 import { ConversationRole } from "@twiggy-genie/database";
 import { AppError } from "../../../shared/errors/app-error.js";
 import type { ProfileRepository } from "../../profile/profile.repository.js";
+import type { TastePromptContext } from "../../taste-dna/taste-dna.types.js";
 import type { ConversationMemoryService } from "../conversation/conversation-memory.service.js";
 import type { ConversationService } from "../conversation/conversation.service.js";
 import { createGeminiLanguageModel } from "../llm/gemini-provider.js";
@@ -47,6 +48,9 @@ export class GenieAgent {
     private readonly usageService: TokenUsageService,
     private readonly injectedModel?: LanguageModel,
     mcpClientFactory?: McpClientFactory,
+    private readonly tasteContextProvider?: (
+      userId: string,
+    ) => Promise<TastePromptContext | null>,
   ) {
     this.mcpClientFactory =
       mcpClientFactory ??
@@ -102,6 +106,10 @@ export class GenieAgent {
         }
       : null;
 
+    const tasteDna = this.tasteContextProvider
+      ? await this.tasteContextProvider(input.userId)
+      : null;
+
     let model: LanguageModel;
     try {
       model = this.resolveModel();
@@ -150,6 +158,7 @@ export class GenieAgent {
           isEvaluationUser: input.isEvaluationUser,
           bearerToken: input.bearerToken,
           profile,
+          tasteDna,
           requestId: input.requestId,
         },
         userMessage: input.message,

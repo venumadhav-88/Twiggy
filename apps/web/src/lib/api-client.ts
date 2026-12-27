@@ -1,4 +1,11 @@
 import type {
+  AdventureMode,
+  TasteDnaUpdatePayload,
+  TasteFeedbackType,
+  TasteRecommendationsResponse,
+  TasteSummary,
+} from "@/types/taste-dna";
+import type {
   ApiErrorEnvelope,
   ApiSuccessEnvelope,
   AppNotification,
@@ -6,6 +13,7 @@ import type {
   AuthTokenPair,
   CartView,
   Diet,
+  DishSearchQueryParams,
   DishWithRestaurant,
   MenuQueryParams,
   Order,
@@ -13,7 +21,9 @@ import type {
   OrderStatus,
   OrderTracking,
   PaginationMeta,
+  QuestsDashboard,
   Restaurant,
+  UserQuest,
   RestaurantAvailability,
   RestaurantDetail,
   RestaurantQueryParams,
@@ -412,6 +422,37 @@ export const api = {
     },
   },
 
+  dishes: {
+    search: async (
+      params: DishSearchQueryParams = {},
+      signal?: AbortSignal,
+    ): Promise<ApiSuccessEnvelope<DishWithRestaurant[], PaginationMeta>> => {
+      const query = buildQuery({
+        city: params.city,
+        onlyOpen: params.onlyOpen,
+        vegType: params.vegType,
+        jainFriendly: params.jainFriendly,
+        minPrice: params.minPrice,
+        maxPrice: params.maxPrice,
+        spiceLevel: params.spiceLevel,
+        maxSpiceLevel: params.maxSpiceLevel,
+        allergens:
+          params.allergens && params.allergens.length > 0
+            ? params.allergens.join(",")
+            : undefined,
+        search: params.search,
+        page: params.page ?? 1,
+        limit: params.limit ?? 18,
+        sortBy: params.sortBy ?? "rating",
+        sortOrder: params.sortOrder ?? "desc",
+      });
+      return apiRequest<ApiSuccessEnvelope<DishWithRestaurant[], PaginationMeta>>(
+        `/api/dishes/search${query}`,
+        { signal },
+      );
+    },
+  },
+
   cart: {
     get: async (): Promise<CartView> => {
       const res = await apiRequest<ApiSuccessEnvelope<CartView>>("/api/cart", {
@@ -695,6 +736,276 @@ export const api = {
         throw toApiError(res.status, payload);
       }
       return res;
+    },
+  },
+
+  tasteDna: {
+    get: async (): Promise<TasteSummary> => {
+      const res = await apiRequest<ApiSuccessEnvelope<TasteSummary>>(
+        "/api/taste-dna",
+        { auth: true },
+      );
+      return res.data;
+    },
+    update: async (payload: TasteDnaUpdatePayload): Promise<TasteSummary> => {
+      const res = await apiRequest<ApiSuccessEnvelope<TasteSummary>>(
+        "/api/taste-dna",
+        { method: "PUT", auth: true, body: payload },
+      );
+      return res.data;
+    },
+    setAdventureMode: async (adventureMode: AdventureMode): Promise<TasteSummary> => {
+      const res = await apiRequest<ApiSuccessEnvelope<TasteSummary>>(
+        "/api/taste-dna/adventure-mode",
+        { method: "PATCH", auth: true, body: { adventureMode } },
+      );
+      return res.data;
+    },
+    recommendations: async (params?: {
+      city?: string;
+      limit?: number;
+      onlyOpen?: boolean;
+      maxPrice?: number;
+      adventureMode?: AdventureMode;
+    }): Promise<TasteRecommendationsResponse> => {
+      const query = buildQuery({
+        city: params?.city,
+        limit: params?.limit ?? 9,
+        onlyOpen: params?.onlyOpen,
+        maxPrice: params?.maxPrice,
+        adventureMode: params?.adventureMode,
+      });
+      const res = await apiRequest<ApiSuccessEnvelope<TasteRecommendationsResponse>>(
+        `/api/taste-dna/recommendations${query}`,
+        { auth: true },
+      );
+      return res.data;
+    },
+    recordFeedback: async (input: {
+      dishId: string;
+      feedbackType: TasteFeedbackType;
+      rating?: number | null;
+      source?: string;
+    }): Promise<{ summary: TasteSummary }> => {
+      const res = await apiRequest<ApiSuccessEnvelope<{ summary: TasteSummary }>>(
+        "/api/taste-dna/feedback",
+        { method: "POST", auth: true, body: input },
+      );
+      return res.data;
+    },
+    removeFeedback: async (id: string): Promise<TasteSummary> => {
+      const res = await apiRequest<ApiSuccessEnvelope<TasteSummary>>(
+        `/api/taste-dna/feedback/${encodeURIComponent(id)}`,
+        { method: "DELETE", auth: true },
+      );
+      return res.data;
+    },
+    reset: async (): Promise<TasteSummary> => {
+      const res = await apiRequest<ApiSuccessEnvelope<TasteSummary>>(
+        "/api/taste-dna/reset",
+        { method: "POST", auth: true },
+      );
+      return res.data;
+    },
+  },
+
+  quests: {
+    dashboard: async (): Promise<QuestsDashboard> => {
+      const res = await apiRequest<ApiSuccessEnvelope<QuestsDashboard>>(
+        "/api/quests",
+        { auth: true },
+      );
+      return res.data;
+    },
+    generate: async (body: { budgetInr?: number; includeAiCopy?: boolean } = {}): Promise<QuestsDashboard> => {
+      const res = await apiRequest<ApiSuccessEnvelope<QuestsDashboard>>(
+        "/api/quests/generate",
+        { method: "POST", auth: true, body },
+      );
+      return res.data;
+    },
+    createBudgetChallenge: async (budgetInr: number): Promise<UserQuest> => {
+      const res = await apiRequest<ApiSuccessEnvelope<UserQuest>>(
+        "/api/quests/budget-challenge",
+        { method: "POST", auth: true, body: { budgetInr } },
+      );
+      return res.data;
+    },
+    claim: async (questId: string) => {
+      const res = await apiRequest<
+        ApiSuccessEnvelope<{ claimed: boolean; xpAwarded: number }>
+      >(`/api/quests/${encodeURIComponent(questId)}/claim`, {
+        method: "POST",
+        auth: true,
+      });
+      return res.data;
+    },
+  },
+
+  admin: {
+    overview: async () => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        "/api/admin/overview",
+        { auth: true },
+      );
+      return res.data;
+    },
+    users: async (params: { search?: string; role?: string; page?: number; limit?: number } = {}) => {
+      const query = buildQuery(params);
+      return apiRequest<ApiSuccessEnvelope<Array<Record<string, unknown>>, PaginationMeta>>(
+        `/api/admin/users${query}`,
+        { auth: true },
+      );
+    },
+    updateUser: async (id: string, body: Record<string, unknown>) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        `/api/admin/users/${encodeURIComponent(id)}`,
+        { method: "PATCH", auth: true, body },
+      );
+      return res.data;
+    },
+    restaurants: async (params: { search?: string; city?: string; isOpen?: string; page?: number; limit?: number } = {}) => {
+      const query = buildQuery(params);
+      return apiRequest<ApiSuccessEnvelope<Array<Record<string, unknown>>, PaginationMeta>>(
+        `/api/admin/restaurants${query}`,
+        { auth: true },
+      );
+    },
+    createRestaurant: async (body: Record<string, unknown>) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        "/api/admin/restaurants",
+        { method: "POST", auth: true, body },
+      );
+      return res.data;
+    },
+    updateRestaurant: async (id: string, body: Record<string, unknown>) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        `/api/admin/restaurants/${encodeURIComponent(id)}`,
+        { method: "PATCH", auth: true, body },
+      );
+      return res.data;
+    },
+    deleteRestaurant: async (id: string) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        `/api/admin/restaurants/${encodeURIComponent(id)}`,
+        { method: "DELETE", auth: true },
+      );
+      return res.data;
+    },
+    assignOwner: async (restaurantId: string, body: { email: string; fullName: string; password: string; phoneNumber?: string }) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        `/api/admin/restaurants/${encodeURIComponent(restaurantId)}/owner`,
+        { method: "POST", auth: true, body },
+      );
+      return res.data;
+    },
+    dishes: async (params: { search?: string; restaurantId?: string; vegType?: string; page?: number; limit?: number } = {}) => {
+      const query = buildQuery(params);
+      return apiRequest<ApiSuccessEnvelope<Array<Record<string, unknown>>, PaginationMeta>>(
+        `/api/admin/dishes${query}`,
+        { auth: true },
+      );
+    },
+    createDish: async (body: Record<string, unknown>) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        "/api/admin/dishes",
+        { method: "POST", auth: true, body },
+      );
+      return res.data;
+    },
+    updateDish: async (id: string, body: Record<string, unknown>) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        `/api/admin/dishes/${encodeURIComponent(id)}`,
+        { method: "PATCH", auth: true, body },
+      );
+      return res.data;
+    },
+    deleteDish: async (id: string) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        `/api/admin/dishes/${encodeURIComponent(id)}`,
+        { method: "DELETE", auth: true },
+      );
+      return res.data;
+    },
+    orders: async (params: { status?: string; search?: string; page?: number; limit?: number } = {}) => {
+      const query = buildQuery(params);
+      return apiRequest<ApiSuccessEnvelope<Array<Record<string, unknown>>, PaginationMeta>>(
+        `/api/admin/orders${query}`,
+        { auth: true },
+      );
+    },
+    updateOrderStatus: async (id: string, status: string, reason?: string) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        `/api/admin/orders/${encodeURIComponent(id)}/status`,
+        { method: "PATCH", auth: true, body: { status, ...(reason ? { reason } : {}) } },
+      );
+      return res.data;
+    },
+    insights: async () => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        "/api/admin/insights",
+        { auth: true },
+      );
+      return res.data;
+    },
+  },
+
+  partner: {
+    dashboard: async () => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        "/api/partner/dashboard",
+        { auth: true },
+      );
+      return res.data;
+    },
+    updateRestaurant: async (body: Record<string, unknown>) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        "/api/partner/restaurant",
+        { method: "PATCH", auth: true, body },
+      );
+      return res.data;
+    },
+    dishes: async () => {
+      const res = await apiRequest<ApiSuccessEnvelope<Array<Record<string, unknown>>>>(
+        "/api/partner/dishes",
+        { auth: true },
+      );
+      return res.data;
+    },
+    createDish: async (body: Record<string, unknown>) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        "/api/partner/dishes",
+        { method: "POST", auth: true, body },
+      );
+      return res.data;
+    },
+    updateDish: async (id: string, body: Record<string, unknown>) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        `/api/partner/dishes/${encodeURIComponent(id)}`,
+        { method: "PATCH", auth: true, body },
+      );
+      return res.data;
+    },
+    deleteDish: async (id: string) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        `/api/partner/dishes/${encodeURIComponent(id)}`,
+        { method: "DELETE", auth: true },
+      );
+      return res.data;
+    },
+    orders: async () => {
+      const res = await apiRequest<ApiSuccessEnvelope<Array<Record<string, unknown>>>>(
+        "/api/partner/orders",
+        { auth: true },
+      );
+      return res.data;
+    },
+    updateOrderStatus: async (id: string, status: string, reason?: string) => {
+      const res = await apiRequest<ApiSuccessEnvelope<Record<string, unknown>>>(
+        `/api/partner/orders/${encodeURIComponent(id)}/status`,
+        { method: "PATCH", auth: true, body: { status, ...(reason ? { reason } : {}) } },
+      );
+      return res.data;
     },
   },
 };

@@ -64,6 +64,7 @@ export async function authenticateMcpRequest(
       email: user.email,
       fullName: user.fullName,
       role: user.role,
+      managedRestaurantId: user.managedRestaurantId ?? null,
       isEvaluationUser: user.isEvaluationUser,
       isActive: user.isActive,
     };

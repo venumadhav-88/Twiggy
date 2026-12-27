@@ -1,6 +1,6 @@
 export type Diet = "VEG" | "JAIN" | "EGGETARIAN" | "NONVEG";
 export type VegType = "veg" | "egg" | "nonveg";
-export type UserRole = "USER" | "ADMIN";
+export type UserRole = "USER" | "RESTAURANT" | "ADMIN";
 export type AddressLabel = "HOME" | "WORK" | "OTHER";
 export type OrderStatus =
   | "PLACED"
@@ -55,6 +55,7 @@ export interface SafeUser {
   isActive: boolean;
   emailVerified: boolean;
   isEvaluationUser: boolean;
+  managedRestaurantId?: string | null;
   lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -388,4 +389,132 @@ export interface MenuQueryParams {
   limit?: number;
   sortBy?: "name" | "price" | "rating" | "prepMinutes" | "spiceLevel";
   sortOrder?: "asc" | "desc";
+}
+
+export interface DishSearchQueryParams extends MenuQueryParams {
+  city?: string;
+  onlyOpen?: boolean;
+}
+
+export type QuestType =
+  | "DAILY"
+  | "CUISINE_EXPLORER"
+  | "BUDGET_CHALLENGE"
+  | "SMART_DISCOVERY";
+
+export type QuestStatus = "ACTIVE" | "COMPLETED" | "CLAIMED" | "EXPIRED";
+
+export interface QuestRecommendedDish {
+  id: string;
+  name: string;
+  price: string;
+  rating: string;
+  spiceLevel: number;
+  vegType: VegType;
+  jainFriendly: boolean;
+  allergens: string[];
+  prepMinutes: number;
+  restaurantId: string;
+  restaurantName: string;
+  restaurantCity: string;
+  cuisine: string;
+}
+
+export interface UserQuest {
+  id: string;
+  userId: string;
+  templateId: string | null;
+  type: QuestType;
+  title: string;
+  description: string;
+  aiNarrative: string | null;
+  targetCuisine: string | null;
+  targetRestaurantId: string | null;
+  targetDishId: string | null;
+  maxBudget: number | null;
+  minRating: number | null;
+  targetCount: number;
+  currentCount: number;
+  xpReward: number;
+  status: QuestStatus;
+  periodKey: string;
+  criteria: Record<string, unknown>;
+  recommendedDishes: QuestRecommendedDish[];
+  expiresAt: string;
+  completedAt: string | null;
+  claimedAt: string | null;
+  createdAt: string;
+}
+
+export interface QuestCompletion {
+  id: string;
+  questId: string;
+  orderId: string | null;
+  qualifyingDishId: string | null;
+  qualifyingCuisine: string | null;
+  qualifyingTotal: number | null;
+  xpAwarded: number;
+  completedAt: string;
+}
+
+export interface XpTransaction {
+  id: string;
+  questId: string | null;
+  orderId: string | null;
+  amount: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface AchievementItem {
+  badgeCode: string;
+  title: string;
+  description: string;
+  xpBonus: number;
+  unlocked: boolean;
+  unlockedAt: string | null;
+}
+
+export interface CuisineExplorerItem {
+  cuisine: string;
+  explored: boolean;
+  orderCount: number;
+  availableRestaurants: number;
+  starterDishes: QuestRecommendedDish[];
+}
+
+export interface QuestsDashboard {
+  streak: {
+    currentStreak: number;
+    longestStreak: number;
+    lastActivityDate: string | null;
+    totalXp: number;
+    level: number;
+    xpIntoCurrentLevel: number;
+    xpForNextLevel: number;
+    levelProgressPercent: number;
+    completedQuestsCount: number;
+    exploredCuisinesCount: number;
+  };
+  safetyContext: {
+    diet: string;
+    allergens: string[];
+    preferredCity: string | null;
+    budget: number | null;
+  };
+  tasteContext: {
+    archetype: string;
+    adventureMode: string;
+    spicePreference: number | null;
+  };
+  activeQuests: UserQuest[];
+  completedQuests: UserQuest[];
+  recentCompletions: QuestCompletion[];
+  xpTransactions: XpTransaction[];
+  achievements: AchievementItem[];
+  cuisineExplorer: {
+    exploredCount: number;
+    totalCuisines: number;
+    cuisines: CuisineExplorerItem[];
+  };
 }

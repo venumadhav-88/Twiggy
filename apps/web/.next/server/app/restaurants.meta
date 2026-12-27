@@ -1,0 +1,17 @@
+{
+  "status": 307,
+  "headers": {
+    "location": "/discover",
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(application)/layout,_N_T_/(application)/restaurants/layout,_N_T_/(application)/restaurants/page,_N_T_/restaurants"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/bef3c089dd48bd00ed99919938d8558a39a9c54a7119accdf7774665afbc1178/$/restaurants",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(application)/restaurants/page"
+    },
+    "isFallback": false
+  }
+}

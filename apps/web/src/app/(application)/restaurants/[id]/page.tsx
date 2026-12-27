@@ -11,10 +11,16 @@ import {
   Minus,
   Plus,
   Search,
-  ShoppingBag,
   Star,
 } from "lucide-react";
-import { EmptyState, ErrorState, Skeleton } from "@/components/feedback/states";
+import { AnimatedValue } from "@/components/animation/motion-primitives";
+import { FloatingCartBar } from "@/components/cart/floating-cart-bar";
+import {
+  DishRowSkeleton,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+} from "@/components/feedback/states";
 import {
   AllergenList,
   DietaryMark,
@@ -23,7 +29,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { FoodImage } from "@/components/ui/food-image";
 import { Input, Select } from "@/components/ui/input";
+import { getCuisineMedia } from "@/lib/cuisine-media";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { useMenu } from "@/hooks/use-menu";
@@ -206,7 +214,7 @@ export default function RestaurantDetailPage({
   }
 
   return (
-    <div className="mx-auto max-w-[var(--tg-container-max)] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <div className="mx-auto max-w-[var(--tg-container-max)] px-4 pt-8 pb-28 sm:px-6 sm:pt-10 lg:px-8">
       <Link
         href="/discover"
         className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition hover:text-primary"
@@ -215,29 +223,55 @@ export default function RestaurantDetailPage({
         All restaurants
       </Link>
 
-      {/* Editorial Restaurant Header */}
-      <section className="mt-5 rounded-xl border border-border-strong bg-surface p-6 shadow-[var(--tg-shadow-xs)] sm:p-8">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
-          <div className="max-w-3xl">
+      {/* Editorial Restaurant Hero Banner */}
+      <section className="mt-5 overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-[var(--tg-shadow-sm)]">
+        <div className="relative">
+          <FoodImage
+            src={getCuisineMedia(restaurant.cuisine).src}
+            alt={getCuisineMedia(restaurant.cuisine).alt}
+            width={1280}
+            height={360}
+            priority
+            containerClassName="h-44 w-full sm:h-56"
+            className="h-full w-full object-cover"
+            sizes="(max-width: 1280px) 100vw, 1280px"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface-ink/70 via-surface-ink/20 to-transparent"
+          />
+          <div className="absolute right-5 bottom-4 left-5 flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-subtle-foreground">
-                {restaurant.id}
-              </span>
-              <Badge tone={restaurant.isOpen ? "success" : "error"}>
+              <Badge
+                tone={restaurant.isOpen ? "success" : "error"}
+                className="shadow-[var(--tg-shadow-xs)]"
+              >
                 {restaurant.isOpen ? "Open for orders" : "Currently closed"}
               </Badge>
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+              <span className="rounded-full bg-surface-ink/65 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-xs">
                 {restaurant.cuisine}
               </span>
             </div>
-            <h1 className="mt-3 font-display text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated/95 px-3 py-1 text-sm font-bold text-primary shadow-[var(--tg-shadow-sm)] tabular-price">
+              <Star className="h-3.5 w-3.5 fill-primary text-primary" aria-hidden="true" />
+              {formatRating(restaurant.rating)}
+            </span>
+          </div>
+        </div>
+        <div className="p-6 sm:p-8">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
+          <div className="max-w-3xl">
+            <span className="font-mono text-xs text-subtle-foreground">
+              {restaurant.id} · Editorial cuisine imagery
+            </span>
+            <h1 className="mt-2 font-display text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
               {restaurant.name}
             </h1>
             {/* Untrusted dataset description rendered strictly as plain text */}
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
               {restaurant.description}
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 {restaurant.city}
@@ -251,10 +285,6 @@ export default function RestaurantDetailPage({
                 <span className="text-border-strong">
                   {"₹".repeat(Math.max(0, 4 - restaurant.priceBand))}
                 </span>
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-sm bg-primary-soft px-2 py-0.5 font-bold text-primary tabular-price">
-                <Star className="h-3 w-3 fill-primary text-primary" aria-hidden="true" />
-                {formatRating(restaurant.rating)}
               </span>
             </div>
           </div>
@@ -306,6 +336,7 @@ export default function RestaurantDetailPage({
             </span>
           </div>
         ) : null}
+        </div>
       </section>
 
       {/* Profile enforcement notice */}
@@ -358,7 +389,7 @@ export default function RestaurantDetailPage({
           </form>
         </div>
 
-        <div className="mt-4 grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="sticky top-[var(--tg-nav-height)] z-20 mt-4 grid gap-3 rounded-xl border border-border-strong bg-surface/95 p-4 shadow-[var(--tg-shadow-xs)] backdrop-blur-md sm:grid-cols-2 lg:grid-cols-5">
           <Select
             aria-label="Filter by veg type"
             value={vegType}
@@ -449,7 +480,7 @@ export default function RestaurantDetailPage({
           {isLoadingDishes ? (
             <div className="grid gap-4 md:grid-cols-2">
               {Array.from({ length: 6 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-36 rounded-lg" />
+                <DishRowSkeleton key={idx} />
               ))}
             </div>
           ) : dishes.length === 0 ? (
@@ -514,8 +545,8 @@ export default function RestaurantDetailPage({
                           >
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
-                          <span className="min-w-7 text-center text-sm font-bold text-primary tabular-price">
-                            {existing.quantity}
+                          <span className="min-w-7 overflow-hidden text-center text-sm font-bold text-primary tabular-price">
+                            <AnimatedValue value={existing.quantity} />
                           </span>
                           <button
                             type="button"
@@ -549,27 +580,8 @@ export default function RestaurantDetailPage({
         </div>
       </section>
 
-      {/* Floating Cart Bar when active cart belongs to this restaurant */}
-      {cart.itemCount > 0 && cart.restaurant?.id === restaurant.id ? (
-        <div className="sticky bottom-20 z-20 mt-8 md:bottom-6">
-          <Link
-            href="/cart"
-            className="flex items-center justify-between gap-4 rounded-xl border border-primary bg-primary px-5 py-3.5 text-primary-foreground shadow-[var(--tg-shadow-lg)] transition hover:bg-primary-hover"
-          >
-            <div className="flex items-center gap-3">
-              <ShoppingBag className="h-5 w-5 text-[#f0b48d]" aria-hidden="true" />
-              <div className="text-sm">
-                <span className="font-bold tabular-price">{cart.itemCount}</span>{" "}
-                {cart.itemCount === 1 ? "item" : "items"} in cart
-              </div>
-            </div>
-            <div className="flex items-center gap-2 text-sm font-bold tabular-price">
-              {formatInr(cart.subtotal)}
-              <span className="ml-1 text-xs font-medium opacity-85">View cart →</span>
-            </div>
-          </Link>
-        </div>
-      ) : null}
+      {/* Animated Floating Cart Bar */}
+      <FloatingCartBar restaurantId={restaurant.id} />
 
       {/* Explicit Replace-Restaurant Confirmation Dialog */}
       <Dialog

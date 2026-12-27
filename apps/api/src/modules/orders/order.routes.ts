@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import type { FastifyPluginAsync } from "fastify";
 import { authenticate } from "../../middleware/authenticate.js";
 import {
@@ -201,5 +202,46 @@ export const orderRoutes: FastifyPluginAsync = async (fastify) => {
       },
     },
     cancelOrderController,
+  );
+
+  // Scheduled delivery simulator trigger for serverless deployments (Vercel Schedules / Cron).
+  fastify.post(
+    "/api/internal/simulator/tick",
+    {
+      schema: {
+        tags: ["Internal"],
+        summary: "Advance due simulated orders atomically (CRON_SECRET protected)",
+      },
+    },
+    async (request, reply) => {
+      const secret = fastify.appConfig.cronSecret;
+      const authHeader = request.headers.authorization;
+      if (!secret || !authHeader || !authHeader.startsWith("Bearer ")) {
+        reply.status(401).send({
+          success: false,
+          error: { code: "UNAUTHORIZED", message: "Unauthorized" },
+        });
+        return;
+      }
+
+      const providedBuf = Buffer.from(authHeader.slice("Bearer ".length), "utf8");
+      const expectedBuf = Buffer.from(secret, "utf8");
+      if (
+        providedBuf.length !== expectedBuf.length ||
+        !timingSafeEqual(providedBuf, expectedBuf)
+      ) {
+        reply.status(401).send({
+          success: false,
+          error: { code: "UNAUTHORIZED", message: "Unauthorized" },
+        });
+        return;
+      }
+
+      const result = await fastify.deliverySimulatorService.tick();
+      reply.status(200).send({
+        success: true,
+        data: result,
+      });
+    },
   );
 };

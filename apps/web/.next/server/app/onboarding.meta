@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(application)/layout,_N_T_/(application)/onboarding/layout,_N_T_/(application)/onboarding/page,_N_T_/onboarding"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/f550ee0c4ed354edf182db987602254c1beffc1052543445fecba7888b0ec1b9/$/onboarding",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(application)/onboarding/page"
+    },
+    "isFallback": false
+  }
+}

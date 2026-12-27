@@ -130,7 +130,7 @@ export class PrismaAddressesRepository implements AddressesRepository {
   ): Promise<AddressEntity> {
     const row = await this.prisma.$transaction(async (tx) => {
       // Lock the owning user row to serialize default-address updates per user.
-      await tx.$executeRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
 
       const existingCount = await tx.address.count({ where: { userId } });
       const shouldBeDefault = input.isDefault === true || existingCount === 0;
@@ -178,7 +178,7 @@ export class PrismaAddressesRepository implements AddressesRepository {
     input: UpdateAddressInput,
   ): Promise<AddressEntity | null> {
     const row = await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
 
       const existing = await tx.address.findFirst({ where: { id, userId } });
       if (!existing) return null;
@@ -228,7 +228,7 @@ export class PrismaAddressesRepository implements AddressesRepository {
 
   async deleteForUser(id: string, userId: string): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
 
       const existing = await tx.address.findFirst({ where: { id, userId } });
       if (!existing) return false;
@@ -258,7 +258,7 @@ export class PrismaAddressesRepository implements AddressesRepository {
     userId: string,
   ): Promise<AddressEntity | null> {
     const row = await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
 
       const existing = await tx.address.findFirst({ where: { id, userId } });
       if (!existing) return null;

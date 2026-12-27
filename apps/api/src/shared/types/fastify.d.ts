@@ -19,12 +19,15 @@ import type { ConversationService } from "../../modules/agent/conversation/conve
 import type { GenieAgent } from "../../modules/agent/core/genie-agent.js";
 import type { NotificationService } from "../../modules/notifications/notification.service.js";
 import type { OrderEventBus } from "../../modules/orders/services/order-event-bus.js";
+import type { TasteDnaService } from "../../modules/taste-dna/taste-dna.service.js";
+import type { QuestsService } from "../../modules/quests/quests.service.js";
 
 export interface AuthenticatedUser {
   id: string;
   email: string;
   fullName: string;
   role: UserRole;
+  managedRestaurantId: string | null;
   isEvaluationUser: boolean;
   isActive: boolean;
 }
@@ -52,6 +55,8 @@ declare module "fastify" {
     mcpSessionManager: McpSessionManager;
     conversationService: ConversationService;
     genieAgent: GenieAgent;
+    tasteDnaService: TasteDnaService;
+    questsService: QuestsService;
   }
 
   interface FastifyRequest {

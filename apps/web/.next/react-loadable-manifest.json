@@ -1,1 +1,14 @@
-{}
+{
+  "..\\..\\..\\node_modules\\.pnpm\\next@15.5.31_@babel+core@7._07632cd6caff15138a0dbea52da3e261\\node_modules\\next\\dist\\client\\index.js -> ../pages/_app": {
+    "id": 3800,
+    "files": [
+      "static/chunks/419.fdf6ad498a4ad9b0.js"
+    ]
+  },
+  "..\\..\\..\\node_modules\\.pnpm\\next@15.5.31_@babel+core@7._07632cd6caff15138a0dbea52da3e261\\node_modules\\next\\dist\\client\\index.js -> ../pages/_error": {
+    "id": 7494,
+    "files": [
+      "static/chunks/494.4bbf73234c8d0214.js"
+    ]
+  }
+}

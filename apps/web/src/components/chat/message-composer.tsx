@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Send, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -17,15 +17,23 @@ export function MessageComposer({
   onSend,
   onStop,
   showPrompts,
+  initialPrompt,
 }: {
   isBusy: boolean;
   disabled?: boolean;
   onSend: (text: string) => void;
   onStop: () => void;
   showPrompts?: boolean;
+  initialPrompt?: string;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialPrompt ?? "");
   const maxLength = 4000;
+
+  useEffect(() => {
+    if (initialPrompt) {
+      setText((curr) => (curr.trim() ? curr : initialPrompt));
+    }
+  }, [initialPrompt]);
 
   function submit() {
     const trimmed = text.trim();

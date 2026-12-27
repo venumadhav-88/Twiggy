@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { API_BASE_URL } from "@/lib/api-client";
+import { StaggerGrid, StaggerItem } from "@/components/animation/motion-primitives";
 import { RestaurantCard } from "@/components/restaurant/restaurant-card";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { ApiSuccessEnvelope, PaginationMeta, Restaurant } from "@/types/api";
@@ -31,7 +32,7 @@ export async function LiveRestaurantShowcase() {
   }
 
   return (
-    <section className="mx-auto max-w-[var(--tg-container-max)] px-4 py-20 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-[var(--tg-container-max)] px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
@@ -40,13 +41,19 @@ export async function LiveRestaurantShowcase() {
           <h2 className="mt-2 font-display text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
             Kitchens open right now
           </h2>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Top-rated listings fetched live from our catalog. Photos illustrate cuisine style.
+          </p>
         </div>
         <Link
-          href="/discover"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition hover:text-accent"
+          href="/restaurants"
+          className="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition hover:text-accent"
         >
           Browse {totalCount ? `${totalCount} open` : "all"} restaurants
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight
+            className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
         </Link>
       </div>
 
@@ -68,15 +75,16 @@ export async function LiveRestaurantShowcase() {
           </Link>
         </div>
       ) : (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerGrid className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {restaurants.map((restaurant, idx) => (
-            <RestaurantCard
+            <StaggerItem
               key={restaurant.id}
-              restaurant={restaurant}
-              featured={idx === 0}
-            />
+              className={idx === 0 ? "sm:col-span-2 lg:col-span-2" : undefined}
+            >
+              <RestaurantCard restaurant={restaurant} featured={idx === 0} />
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGrid>
       )}
     </section>
   );

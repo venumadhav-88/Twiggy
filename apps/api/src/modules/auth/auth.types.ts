@@ -21,6 +21,7 @@ export interface SafeUser {
   isActive: boolean;
   emailVerified: boolean;
   isEvaluationUser: boolean;
+  managedRestaurantId?: string | null;
   lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -71,6 +72,7 @@ export interface UserEntity {
   isActive: boolean;
   emailVerified: boolean;
   isEvaluationUser: boolean;
+  managedRestaurantId?: string | null;
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;

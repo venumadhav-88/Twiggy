@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -47,6 +47,12 @@ export function ChatShell() {
 
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [initialPrompt, setInitialPrompt] = useState("");
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setInitialPrompt(q.slice(0, 4000));
+  }, []);
 
   if (authLoading) {
     return (
@@ -206,6 +212,7 @@ export function ChatShell() {
           <MessageComposer
             isBusy={chat.isBusy}
             showPrompts={chat.messages.length > 0 && !chat.isBusy}
+            initialPrompt={initialPrompt}
             onSend={(text) => void chat.sendMessage(text)}
             onStop={chat.stopStream}
           />

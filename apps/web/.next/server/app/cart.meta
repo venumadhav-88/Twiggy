@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(application)/layout,_N_T_/(application)/cart/layout,_N_T_/(application)/cart/page,_N_T_/cart"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/a0c216347b397bb7794a8b09d84ecf77c645bf87dfdd90da545ccec7000b753c/$/cart",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(application)/cart/page"
+    },
+    "isFallback": false
+  }
+}

@@ -232,7 +232,7 @@ export class PrismaCartRepository implements CartRepository {
     return withTransientRetry(() =>
       this.prisma.$transaction(async (tx) => {
         // Serialize concurrent cart operations per user at the row level.
-        await tx.$executeRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
 
         let cart = await tx.cart.findFirst({
           where: { userId, status: CartStatus.ACTIVE },
@@ -319,7 +319,7 @@ export class PrismaCartRepository implements CartRepository {
     const { itemId, userId, quantity, latestUnitPrice } = params;
     return withTransientRetry(() =>
       this.prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
 
         const existing = await tx.cartItem.findFirst({
           where: {
@@ -353,7 +353,7 @@ export class PrismaCartRepository implements CartRepository {
   ): Promise<CartRecord | "empty" | null> {
     return withTransientRetry(() =>
       this.prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
 
         const existing = await tx.cartItem.findFirst({
           where: {
@@ -389,7 +389,7 @@ export class PrismaCartRepository implements CartRepository {
   async clearActiveCart(userId: string): Promise<boolean> {
     return withTransientRetry(() =>
       this.prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
 
         const cart = await tx.cart.findFirst({
           where: { userId, status: CartStatus.ACTIVE },
@@ -419,7 +419,7 @@ export class PrismaCartRepository implements CartRepository {
     const { userId, dish, quantity } = params;
     return withTransientRetry(() =>
       this.prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
 
         const existingCart = await tx.cart.findFirst({
           where: { userId, status: CartStatus.ACTIVE },

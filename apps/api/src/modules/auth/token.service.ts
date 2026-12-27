@@ -97,7 +97,9 @@ export class TokenService {
       if (
         payload.type !== "access" ||
         typeof payload.sub !== "string" ||
-        (payload.role !== "USER" && payload.role !== "ADMIN") ||
+        (payload.role !== "USER" &&
+          payload.role !== "RESTAURANT" &&
+          payload.role !== "ADMIN") ||
         typeof payload.isEval !== "boolean" ||
         typeof payload.jti !== "string"
       ) {

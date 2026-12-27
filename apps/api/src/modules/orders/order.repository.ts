@@ -312,7 +312,7 @@ export class PrismaOrderRepository implements OrderRepository {
     now: Date;
   }): Promise<OrderConfirmationRecord> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT id FROM order_confirmations WHERE confirmation_id_hash = ${params.confirmationIdHash} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM order_confirmations WHERE confirmation_id_hash = ${params.confirmationIdHash} FOR UPDATE`;
 
       const existing = await tx.orderConfirmation.findUnique({
         where: { confirmationIdHash: params.confirmationIdHash },
@@ -359,8 +359,8 @@ export class PrismaOrderRepository implements OrderRepository {
     return this.prisma.$transaction(
       async (tx) => {
         // 1. Row-lock confirmation and user to prevent concurrent double-consumption.
-        await tx.$executeRaw`SELECT id FROM users WHERE id = ${input.userId} FOR UPDATE`;
-        await tx.$executeRaw`SELECT id FROM order_confirmations WHERE confirmation_id_hash = ${input.confirmationIdHash} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${input.userId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM order_confirmations WHERE confirmation_id_hash = ${input.confirmationIdHash} FOR UPDATE`;
 
         const confirmation = await tx.orderConfirmation.findUnique({
           where: { confirmationIdHash: input.confirmationIdHash },
@@ -698,7 +698,7 @@ export class PrismaOrderRepository implements OrderRepository {
     lifecycleService: OrderLifecycleService;
   }): Promise<OrderRecord> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT id FROM orders WHERE id = ${params.orderId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${params.orderId} FOR UPDATE`;
 
       const existing = await tx.order.findFirst({
         where: { id: params.orderId, userId: params.userId },

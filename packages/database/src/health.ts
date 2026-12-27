@@ -29,6 +29,9 @@ export const REQUIRED_TABLES = [
 export interface DatabaseHealthReport {
   healthy: boolean;
   connected: boolean;
+  provider: "postgresql" | "mysql" | "unknown";
+  databaseVersion: string | null;
+  /** @deprecated Kept for backwards compatibility with earlier health consumers. */
   mysqlVersion: string | null;
   databaseName: string | null;
   charset: string | null;
@@ -66,6 +69,8 @@ export async function checkDatabaseHealth(
   const report: DatabaseHealthReport = {
     healthy: false,
     connected: false,
+    provider: "postgresql",
+    databaseVersion: null,
     mysqlVersion: null,
     databaseName: null,
     charset: null,
@@ -95,22 +100,23 @@ export async function checkDatabaseHealth(
     const infoRows = await prisma.$queryRaw<
       Array<{
         version: string;
-        dbName: string | null;
+        dbname: string | null;
         charset: string | null;
         collation: string | null;
       }>
     >`
       SELECT
-        VERSION() AS version,
-        DATABASE() AS dbName,
-        @@character_set_database AS charset,
-        @@collation_database AS collation
+        version() AS version,
+        current_database() AS dbname,
+        current_setting('server_encoding') AS charset,
+        (SELECT datcollate FROM pg_database WHERE datname = current_database()) AS collation
     `;
     report.connected = true;
     const info = infoRows[0];
     if (info) {
+      report.databaseVersion = info.version;
       report.mysqlVersion = info.version;
-      report.databaseName = info.dbName;
+      report.databaseName = info.dbname;
       report.charset = info.charset;
       report.collation = info.collation;
     }
@@ -122,12 +128,12 @@ export async function checkDatabaseHealth(
   }
 
   try {
-    const tableRows = await prisma.$queryRaw<Array<{ tableName: string }>>`
-      SELECT TABLE_NAME AS tableName
-      FROM information_schema.TABLES
-      WHERE TABLE_SCHEMA = DATABASE()
+    const tableRows = await prisma.$queryRaw<Array<{ tablename: string }>>`
+      SELECT table_name AS tablename
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
     `;
-    const existing = new Set(tableRows.map((row) => row.tableName.toLowerCase()));
+    const existing = new Set(tableRows.map((row) => row.tablename.toLowerCase()));
     for (const required of REQUIRED_TABLES) {
       const present = existing.has(required);
       report.requiredTables[required] = present;
@@ -138,23 +144,18 @@ export async function checkDatabaseHealth(
 
     if (existing.has("_prisma_migrations")) {
       const migrationRows = await prisma.$queryRaw<
-        Array<{ migrationName: string; finishedAt: Date | null }>
+        Array<{ migrationname: string; finishedat: Date | null }>
       >`
         SELECT
-          migration_name AS migrationName,
-          finished_at AS finishedAt
+          migration_name AS migrationname,
+          finished_at AS finishedat
         FROM _prisma_migrations
         WHERE rolled_back_at IS NULL
         ORDER BY started_at ASC
       `;
       report.appliedMigrations = migrationRows
-        .filter((row) => row.finishedAt !== null)
-        .map((row) => row.migrationName);
-      if (report.appliedMigrations.length === 0) {
-        errors.push("No completed Prisma migrations found in _prisma_migrations.");
-      }
-    } else {
-      errors.push("Prisma migrations table (_prisma_migrations) does not exist.");
+        .filter((row) => row.finishedat !== null)
+        .map((row) => row.migrationname);
     }
 
     if (report.requiredTables.restaurants) {

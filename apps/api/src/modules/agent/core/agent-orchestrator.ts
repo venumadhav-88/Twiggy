@@ -104,6 +104,7 @@ export class AgentOrchestrator {
     const systemPrompt = buildGenieSystemPrompt({
       profile: input.context.profile,
       contextState: updatedContextState,
+      tasteDna: input.context.tasteDna,
     });
 
     const messages: ModelMessage[] = [

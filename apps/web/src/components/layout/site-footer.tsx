@@ -18,7 +18,7 @@ export function SiteFooter() {
               {SUPPORTED_CITIES.map((city) => (
                 <Link
                   key={city}
-                  href={`/discover?city=${encodeURIComponent(city)}`}
+                  href={`/restaurants?city=${encodeURIComponent(city)}`}
                   className="rounded-sm border border-white/15 px-2.5 py-1 text-xs text-[var(--tg-text-muted-on-ink)] transition hover:border-white/40 hover:text-white"
                 >
                   {city}

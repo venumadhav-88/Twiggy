@@ -1,1 +1,18 @@
-{}
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/icon.svg/route": "app/icon.svg/route.js",
+  "/(application)/addresses/page": "app/(application)/addresses/page.js",
+  "/(application)/checkout/page": "app/(application)/checkout/page.js",
+  "/(application)/cart/page": "app/(application)/cart/page.js",
+  "/(application)/chat/page": "app/(application)/chat/page.js",
+  "/(application)/discover/page": "app/(application)/discover/page.js",
+  "/(application)/onboarding/page": "app/(application)/onboarding/page.js",
+  "/(application)/profile/page": "app/(application)/profile/page.js",
+  "/(application)/orders/[id]/page": "app/(application)/orders/[id]/page.js",
+  "/(application)/orders/page": "app/(application)/orders/page.js",
+  "/(application)/restaurants/page": "app/(application)/restaurants/page.js",
+  "/(auth)/login/page": "app/(auth)/login/page.js",
+  "/(auth)/register/page": "app/(auth)/register/page.js",
+  "/(application)/restaurants/[id]/page": "app/(application)/restaurants/[id]/page.js",
+  "/(marketing)/page": "app/(marketing)/page.js"
+}

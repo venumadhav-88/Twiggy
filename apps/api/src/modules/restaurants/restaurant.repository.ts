@@ -54,16 +54,16 @@ export class PrismaRestaurantRepository implements RestaurantRepository {
     const where: Prisma.RestaurantWhereInput = {};
 
     if (filter.city !== undefined) {
-      where.city = filter.city;
+      where.city = { equals: filter.city, mode: "insensitive" };
     }
     if (filter.cuisine !== undefined) {
-      where.cuisine = { contains: filter.cuisine };
+      where.cuisine = { contains: filter.cuisine, mode: "insensitive" };
     }
     if (filter.search !== undefined) {
       where.OR = [
-        { name: { contains: filter.search } },
-        { cuisine: { contains: filter.search } },
-        { city: { contains: filter.search } },
+        { name: { contains: filter.search, mode: "insensitive" } },
+        { cuisine: { contains: filter.search, mode: "insensitive" } },
+        { city: { contains: filter.search, mode: "insensitive" } },
       ];
     }
     if (filter.minRating !== undefined) {
@@ -133,36 +133,27 @@ export class PrismaRestaurantRepository implements RestaurantRepository {
   }
 
   async getMenuSummary(restaurantId: string): Promise<RestaurantMenuSummary> {
-    const [vegCounts, jainCount, priceAgg] = await this.prisma.$transaction([
-      this.prisma.dish.groupBy({
-        by: ["vegType"],
-        where: { restaurantId },
-        _count: { _all: true },
-        orderBy: { vegType: "asc" },
-      }),
-      this.prisma.dish.count({
-        where: { restaurantId, jainFriendly: true },
-      }),
-      this.prisma.dish.aggregate({
-        where: { restaurantId },
-        _count: { _all: true },
-        _min: { price: true },
-        _max: { price: true },
-      }),
-    ]);
-
-    let vegCount = 0;
-    let eggCount = 0;
-    let nonvegCount = 0;
-    for (const group of vegCounts) {
-      const count =
-        typeof group._count === "object" && group._count !== null
-          ? (group._count._all ?? 0)
-          : 0;
-      if (group.vegType === "veg") vegCount = count;
-      else if (group.vegType === "egg") eggCount = count;
-      else if (group.vegType === "nonveg") nonvegCount = count;
-    }
+    const [vegCount, eggCount, nonvegCount, jainCount, priceAgg] =
+      await this.prisma.$transaction([
+        this.prisma.dish.count({
+          where: { restaurantId, vegType: "veg" },
+        }),
+        this.prisma.dish.count({
+          where: { restaurantId, vegType: "egg" },
+        }),
+        this.prisma.dish.count({
+          where: { restaurantId, vegType: "nonveg" },
+        }),
+        this.prisma.dish.count({
+          where: { restaurantId, jainFriendly: true },
+        }),
+        this.prisma.dish.aggregate({
+          where: { restaurantId },
+          _count: { _all: true },
+          _min: { price: true },
+          _max: { price: true },
+        }),
+      ]);
 
     return {
       totalDishes: priceAgg._count._all,

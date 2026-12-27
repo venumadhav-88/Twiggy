@@ -55,7 +55,9 @@ function buildDishWhere(
   }
   if (extra?.city || extra?.onlyOpen !== undefined) {
     const restaurantWhere: Prisma.RestaurantWhereInput = {};
-    if (extra.city) restaurantWhere.city = extra.city;
+    if (extra.city) {
+      restaurantWhere.city = { equals: extra.city, mode: "insensitive" };
+    }
     if (extra.onlyOpen !== undefined) restaurantWhere.isOpen = extra.onlyOpen;
     andClauses.push({ restaurant: restaurantWhere });
   }
@@ -84,10 +86,10 @@ function buildDishWhere(
   }
 
   if (filter.search !== undefined) {
-    andClauses.push({ name: { contains: filter.search } });
+    andClauses.push({ name: { contains: filter.search, mode: "insensitive" } });
   }
 
-  // Push allergen exclusions down to MySQL JSON array checks (normalized lowercase).
+  // Push allergen exclusions down to JSONB array checks (normalized lowercase).
   for (const allergen of filter.excludeAllergens) {
     andClauses.push({
       NOT: {

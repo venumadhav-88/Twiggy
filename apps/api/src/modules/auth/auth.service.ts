@@ -45,6 +45,7 @@ export function toSafeUserWithProfile(
     isActive: user.isActive,
     emailVerified: user.emailVerified,
     isEvaluationUser: user.isEvaluationUser,
+    managedRestaurantId: user.managedRestaurantId ?? null,
     lastLoginAt: user.lastLoginAt ? user.lastLoginAt.toISOString() : null,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),

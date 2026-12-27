@@ -3,26 +3,74 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
+import { motion } from "framer-motion";
+import { Eye, EyeOff, ShieldCheck, Store, User } from "lucide-react";
+import { TG_SPRING } from "@/components/animation/motion-primitives";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldLabel, Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 import { loginFormSchema } from "@/lib/validators";
 import { useToast } from "@/providers/toast-provider";
+import type { UserRole } from "@/types/api";
+
+const LOGIN_MODES: Array<{
+  role: UserRole;
+  label: string;
+  eyebrow: string;
+  heading: string;
+  subtitle: string;
+  placeholder: string;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+}> = [
+  {
+    role: "USER",
+    label: "Customer",
+    eyebrow: "Welcome back",
+    heading: "Sign in to Twiggy Genie",
+    subtitle: "Your Taste DNA, dietary guardrails, saved addresses, and active cart stay synced.",
+    placeholder: "you@example.com",
+    icon: User,
+  },
+  {
+    role: "RESTAURANT",
+    label: "Restaurant",
+    eyebrow: "Partner Portal",
+    heading: "Restaurant partner sign in",
+    subtitle: "Manage your kitchen availability, live menu dishes, and incoming orders.",
+    placeholder: "partner@restaurant.com",
+    icon: Store,
+  },
+  {
+    role: "ADMIN",
+    label: "Admin",
+    eyebrow: "Restricted Control Center",
+    heading: "Platform admin sign in",
+    subtitle: "Single-owner access for full Twiggy Genie platform management.",
+    placeholder: "admin@twiggy.com",
+    icon: ShieldCheck,
+  },
+];
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const { notify } = useToast();
 
+  const initialMode = (searchParams.get("role")?.toUpperCase() as UserRole) || "USER";
+  const [mode, setMode] = useState<UserRole>(
+    LOGIN_MODES.some((m) => m.role === initialMode) ? initialMode : "USER",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const activeMeta = LOGIN_MODES.find((m) => m.role === mode) ?? LOGIN_MODES[0]!;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,12 +91,38 @@ function LoginForm() {
     setIsSubmitting(true);
     try {
       const user = await login(parsed.data);
+
+      // Verify account matches selected portal tab
+      if (mode === "ADMIN" && user.role !== "ADMIN") {
+        await logout();
+        setFormError("This account does not have administrator privileges.");
+        return;
+      }
+      if (mode === "RESTAURANT" && user.role !== "RESTAURANT") {
+        await logout();
+        setFormError(
+          "This account is not registered as a restaurant partner. Use Customer login or ask Admin to link your restaurant.",
+        );
+        return;
+      }
+
       notify({
         tone: "success",
         title: `Welcome back, ${user.fullName.split(" ")[0]}`,
       });
+
+      if (user.role === "ADMIN") {
+        router.push("/admin");
+        return;
+      }
+      if (user.role === "RESTAURANT") {
+        router.push("/restaurant");
+        return;
+      }
+
       const next = searchParams.get("next");
-      const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/discover";
+      const safeNext =
+        next && next.startsWith("/") && !next.startsWith("//") ? next : "/discover";
       router.push(safeNext);
     } catch (err) {
       setFormError(
@@ -63,17 +137,56 @@ function LoginForm() {
 
   return (
     <div>
+      {/* Animated 3-role portal switcher */}
+      <div
+        className="mb-6 grid grid-cols-3 gap-1 rounded-xl border border-border-strong bg-surface-muted p-1"
+        role="tablist"
+        aria-label="Sign in portal"
+      >
+        {LOGIN_MODES.map((m) => {
+          const Icon = m.icon;
+          const active = m.role === mode;
+          return (
+            <button
+              key={m.role}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setMode(m.role);
+                setFormError(null);
+              }}
+              className={cn(
+                "relative flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition",
+                active
+                  ? "text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {active ? (
+                <motion.span
+                  layoutId="tg-login-role-pill"
+                  transition={TG_SPRING}
+                  className="absolute inset-0 rounded-lg bg-primary shadow-[var(--tg-shadow-xs)]"
+                  aria-hidden="true"
+                />
+              ) : null}
+              <Icon className="relative z-10 h-3.5 w-3.5" aria-hidden={true} />
+              <span className="relative z-10">{m.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-        Welcome back
+        {activeMeta.eyebrow}
       </p>
       <h2 className="mt-2 font-display text-3xl font-medium text-foreground">
-        Sign in to Twiggy Genie
+        {activeMeta.heading}
       </h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Your dietary profile, saved addresses, and active cart stay right where you left them.
-      </p>
+      <p className="mt-2 text-sm text-muted-foreground">{activeMeta.subtitle}</p>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-5">
         {formError ? (
           <div
             role="alert"
@@ -91,7 +204,7 @@ function LoginForm() {
             id="login-email"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder={activeMeta.placeholder}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             hasError={Boolean(fieldErrors.email)}
@@ -129,16 +242,30 @@ function LoginForm() {
         </div>
 
         <Button type="submit" size="lg" isLoading={isSubmitting} className="w-full">
-          Sign in
+          {mode === "ADMIN"
+            ? "Enter Admin Portal"
+            : mode === "RESTAURANT"
+              ? "Open Partner Hub"
+              : "Sign in"}
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        New to Twiggy Genie?{" "}
-        <Link href="/register" className="font-semibold text-primary hover:underline">
-          Create an account
-        </Link>
-      </p>
+      {mode === "USER" ? (
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          New to Twiggy Genie?{" "}
+          <Link href="/register" className="font-semibold text-primary hover:underline">
+            Create an account
+          </Link>
+        </p>
+      ) : mode === "RESTAURANT" ? (
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          Need a partner login? Restaurant accounts are provisioned by the Twiggy Genie Admin.
+        </p>
+      ) : (
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          Restricted portal — only the single authorized platform administrator can sign in here.
+        </p>
+      )}
     </div>
   );
 }

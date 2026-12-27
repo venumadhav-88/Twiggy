@@ -1,3 +1,4 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
 import Fastify, { type FastifyInstance } from "fastify";
 import {
   checkDatabaseHealth,
@@ -94,8 +95,26 @@ import {
   PrismaRestaurantRepository,
   type RestaurantRepository,
 } from "./modules/restaurants/restaurant.repository.js";
+import { adminRoutes } from "./modules/admin/admin.routes.js";
+import { partnerRoutes } from "./modules/partner/partner.routes.js";
 import { restaurantRoutes } from "./modules/restaurants/restaurant.routes.js";
 import { RestaurantService } from "./modules/restaurants/restaurant.service.js";
+import {
+  InMemoryTasteDnaRepository,
+  PrismaTasteDnaRepository,
+  tasteDnaRoutes,
+  TasteDnaService,
+  type TasteDnaRepository,
+} from "./modules/taste-dna/index.js";
+import {
+  InMemoryQuestsRepository,
+  PrismaQuestsRepository,
+  QuestsAiService,
+  questsRoutes,
+  QuestsService,
+  type QuestsRepository,
+} from "./modules/quests/index.js";
+import { createGeminiLanguageModel } from "./modules/agent/llm/gemini-provider.js";
 import { observabilityPlugin } from "./plugins/observability.js";
 import { prismaPlugin } from "./plugins/prisma.js";
 import { securityPlugin } from "./plugins/security.js";
@@ -112,8 +131,10 @@ export interface BuildAppOptions {
   cartRepository?: CartRepository;
   orderRepository?: OrderRepository;
   notificationRepository?: NotificationRepository;
+  questsRepository?: QuestsRepository;
   conversationRepository?: ConversationRepository;
   tokenUsageRepository?: TokenUsageRepository;
+  tasteDnaRepository?: TasteDnaRepository;
   languageModel?: LanguageModel;
   mcpClientFactory?: McpClientFactory;
   passwordService?: PasswordService;
@@ -235,6 +256,7 @@ export async function buildApp(
   const notificationService = new NotificationService(notificationRepository);
   const orderEventBus = new OrderEventBus();
 
+  let questsServiceRef: QuestsService | null = null;
   const emitLifecycleSideEffects = async (event: {
     orderId: string;
     userId: string;
@@ -254,6 +276,13 @@ export async function buildApp(
       });
     } catch (err) {
       app.log.error({ err, orderId: event.orderId }, "notification_create_failed");
+    }
+    if (event.status === "DELIVERED" && questsServiceRef) {
+      try {
+        await questsServiceRef.verifyAndRewardOrder(event.orderId, event.occurredAt);
+      } catch (err) {
+        app.log.error({ err, orderId: event.orderId }, "quest_verification_failed");
+      }
     }
     orderEventBus.publish({
       orderId: event.orderId,
@@ -353,6 +382,39 @@ export async function buildApp(
     confirmationPolicy,
   );
   const tokenUsageService = new TokenUsageService(tokenUsageRepository);
+  const tasteDnaRepository =
+    options.tasteDnaRepository ??
+    (app.prisma
+      ? new PrismaTasteDnaRepository(app.prisma)
+      : new InMemoryTasteDnaRepository());
+  const tasteDnaService = new TasteDnaService(
+    tasteDnaRepository,
+    profileRepository,
+    foodSafetyService,
+  );
+  const questsRepository =
+    options.questsRepository ??
+    (app.prisma
+      ? new PrismaQuestsRepository(app.prisma)
+      : new InMemoryQuestsRepository());
+  const questsAiService = new QuestsAiService(() => {
+    if (options.languageModel) return options.languageModel;
+    if (!config.agent.geminiApiKey) return null;
+    return createGeminiLanguageModel({
+      apiKey: config.agent.geminiApiKey,
+      modelName: config.agent.geminiModel,
+      maxOutputTokens: 120,
+      temperature: 0.5,
+    });
+  });
+  const questsService = new QuestsService(
+    questsRepository,
+    profileRepository,
+    foodSafetyService,
+    tasteDnaService,
+    questsAiService,
+  );
+  questsServiceRef = questsService;
   const agentOrchestrator = new AgentOrchestrator(
     actionPolicy,
     confirmationPolicy,
@@ -385,12 +447,15 @@ export async function buildApp(
     tokenUsageService,
     options.languageModel,
     options.mcpClientFactory,
+    (userId) => tasteDnaService.getPromptContext(userId),
   );
 
   app.decorate("orderService", orderService);
   app.decorate("mcpSessionManager", mcpSessionManager);
   app.decorate("conversationService", conversationService);
   app.decorate("genieAgent", genieAgent);
+  app.decorate("tasteDnaService", tasteDnaService);
+  app.decorate("questsService", questsService);
 
   app.addHook("onReady", async () => {
     if (config.orders.simulator.enabled && config.nodeEnv !== "test") {
@@ -407,6 +472,7 @@ export async function buildApp(
     reply.status(200).send({
       status: "ok",
       service: "twiggy-genie-api",
+      mcpMode: config.mcp.statelessMode ? "stateless" : "stateful",
       mcpActiveSessions: mcpSessionManager.activeSessionCount,
     });
   };
@@ -420,13 +486,27 @@ export async function buildApp(
     reply.status(health.healthy ? 200 : 503).send({
       status: health.healthy ? "ok" : "degraded",
       database: {
+        provider: health.provider,
         connected: health.connected,
         healthy: health.healthy,
-        mysqlVersion: health.mysqlVersion,
+        databaseVersion: health.databaseVersion,
         counts: health.counts,
       },
     });
   };
+
+  app.get(
+    "/",
+    {
+      schema: { tags: ["Health"], summary: "Service metadata" },
+    },
+    async () => ({
+      service: "twiggy-genie-api",
+      status: "ok",
+      health: "/api/health",
+      mcp: "/mcp",
+    }),
+  );
 
   app.get(
     "/health",
@@ -439,7 +519,7 @@ export async function buildApp(
   app.get(
     "/health/ready",
     {
-      schema: { tags: ["Health"], summary: "MySQL readiness probe" },
+      schema: { tags: ["Health"], summary: "Database readiness probe" },
     },
     handleReadiness,
   );
@@ -449,7 +529,7 @@ export async function buildApp(
     {
       schema: {
         tags: ["Health"],
-        summary: "Service and MySQL readiness health check",
+        summary: "Service and database readiness health check",
       },
     },
     handleReadiness,
@@ -467,8 +547,39 @@ export async function buildApp(
   await app.register(mcpRoutes, {
     sessionManager: mcpSessionManager,
     auditLogger: mcpAuditLogger,
+    stateless: config.mcp.statelessMode,
   });
   await app.register(chatRoutes);
+  await app.register(tasteDnaRoutes);
+  await app.register(questsRoutes);
+  await app.register(adminRoutes);
+  await app.register(partnerRoutes);
 
   return app;
+}
+
+let serverlessAppPromise: Promise<FastifyInstance> | null = null;
+
+function getServerlessApp(): Promise<FastifyInstance> {
+  if (!serverlessAppPromise) {
+    const config = loadAppConfig();
+    serverlessAppPromise = buildApp({ config })
+      .then(async (app) => {
+        await app.ready();
+        return app;
+      })
+      .catch((error) => {
+        serverlessAppPromise = null;
+        throw error;
+      });
+  }
+  return serverlessAppPromise;
+}
+
+export default async function handler(
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
+  const app = await getServerlessApp();
+  app.server.emit("request", req, res);
 }

@@ -92,6 +92,7 @@ const envSchema = z.object({
     .default(30),
 
   // Phase 5: Remote MCP Streamable HTTP session management
+  MCP_STATELESS_MODE: booleanString.optional(),
   MCP_SESSION_TTL_MS: z.coerce
     .number()
     .int()
@@ -99,6 +100,9 @@ const envSchema = z.object({
     .max(86400000)
     .default(1800000),
   MCP_MAX_SESSIONS: z.coerce.number().int().min(10).max(10000).default(500),
+
+  // Phase 13: Scheduled background processor secret (required for /api/internal/simulator/tick)
+  CRON_SECRET: z.string().min(16).optional(),
 
   // Phase 6: Gemini AI Agent & Remote MCP Client
   GEMINI_API_KEY: z.string().optional(),
@@ -209,9 +213,11 @@ export interface AppConfig {
     };
   };
   mcp: {
+    statelessMode: boolean;
     sessionTtlMs: number;
     maxSessions: number;
   };
+  cronSecret?: string;
   agent: {
     geminiApiKey?: string;
     geminiModel: string;
@@ -340,9 +346,14 @@ export function loadAppConfig(
       },
     },
     mcp: {
+      statelessMode:
+        raw.MCP_STATELESS_MODE !== undefined
+          ? raw.MCP_STATELESS_MODE
+          : process.env.VERCEL === "1",
       sessionTtlMs: raw.MCP_SESSION_TTL_MS,
       maxSessions: raw.MCP_MAX_SESSIONS,
     },
+    cronSecret: raw.CRON_SECRET?.trim() || undefined,
     agent: {
       geminiApiKey: raw.GEMINI_API_KEY?.trim() || undefined,
       geminiModel: raw.GEMINI_MODEL,

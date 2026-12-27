@@ -14,6 +14,12 @@ import type { McpSessionManager } from "./mcp-session.manager.js";
 export interface McpRoutesOptions {
   sessionManager: McpSessionManager;
   auditLogger?: McpAuditLogger;
+  /**
+   * When true, each POST /mcp request creates a fresh stateless transport/server
+   * (sessionIdGenerator: undefined, enableJsonResponse: true) safe for serverless
+   * platforms like Vercel Functions where invocations do not share memory.
+   */
+  stateless?: boolean;
 }
 
 function sendJsonRpcError(
@@ -46,7 +52,7 @@ export const mcpRoutes: FastifyPluginAsync<McpRoutesOptions> = async (
   fastify,
   options,
 ) => {
-  const { sessionManager, auditLogger } = options;
+  const { sessionManager, auditLogger, stateless = false } = options;
 
   const getDeps = (): McpToolDependencies => ({
     restaurantService: fastify.restaurantService,
@@ -116,6 +122,35 @@ export const mcpRoutes: FastifyPluginAsync<McpRoutesOptions> = async (
       const authenticated = await authenticateMcpRequest(request, reply);
       if (!authenticated || !request.authUser) return;
 
+      if (stateless) {
+        const authUser = request.authUser;
+        const context = buildTrustedMcpContext(authUser, request.id);
+        const server = createTwiggyMcpServer(context, getDeps(), auditLogger);
+        const transport = new StreamableHTTPServerTransport({
+          sessionIdGenerator: undefined,
+          enableJsonResponse: true,
+        });
+
+        let closed = false;
+        const cleanup = () => {
+          if (closed) return;
+          closed = true;
+          void transport.close().catch(() => undefined);
+          void server.close().catch(() => undefined);
+        };
+        reply.raw.on("close", cleanup);
+
+        try {
+          await server.connect(transport);
+          reply.hijack();
+          await transport.handleRequest(request.raw, reply.raw, request.body);
+        } catch (err) {
+          cleanup();
+          throw err;
+        }
+        return;
+      }
+
       const sessionId = getSessionIdHeader(request);
       if (sessionId) {
         await handleExistingSession(request, reply, sessionId, request.body);
@@ -172,6 +207,18 @@ export const mcpRoutes: FastifyPluginAsync<McpRoutesOptions> = async (
     const authenticated = await authenticateMcpRequest(request, reply);
     if (!authenticated || !request.authUser) return;
 
+    if (stateless) {
+      reply.header("Allow", "POST");
+      sendJsonRpcError(
+        reply,
+        405,
+        -32000,
+        "Stateless MCP server accepts POST /mcp requests only",
+        "METHOD_NOT_ALLOWED",
+      );
+      return;
+    }
+
     const sessionId = getSessionIdHeader(request);
     if (!sessionId) {
       sendJsonRpcError(
@@ -190,6 +237,18 @@ export const mcpRoutes: FastifyPluginAsync<McpRoutesOptions> = async (
   fastify.delete("/mcp", async (request, reply) => {
     const authenticated = await authenticateMcpRequest(request, reply);
     if (!authenticated || !request.authUser) return;
+
+    if (stateless) {
+      reply.header("Allow", "POST");
+      sendJsonRpcError(
+        reply,
+        405,
+        -32000,
+        "Stateless MCP server does not hold persistent sessions",
+        "METHOD_NOT_ALLOWED",
+      );
+      return;
+    }
 
     const sessionId = getSessionIdHeader(request);
     if (!sessionId) {

@@ -106,7 +106,20 @@ export function DeliveryProgressVisual({
                     !completed && !current && "border-border-strong bg-surface text-subtle-foreground",
                   )}
                 >
-                  <Icon className="h-4 w-4" aria-hidden={true} />
+                  {current ? (
+                    <motion.span
+                      aria-hidden="true"
+                      initial={{ scale: 1, opacity: 0.45 }}
+                      animate={{ scale: 1.55, opacity: 0 }}
+                      transition={{
+                        duration: 1.8,
+                        repeat: Infinity,
+                        ease: "easeOut",
+                      }}
+                      className="pointer-events-none absolute inset-0 rounded-full border-2 border-accent"
+                    />
+                  ) : null}
+                  <Icon className="relative z-10 h-4 w-4" aria-hidden={true} />
                 </div>
                 <span
                   className={cn(

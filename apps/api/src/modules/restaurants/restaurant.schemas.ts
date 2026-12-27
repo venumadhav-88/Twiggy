@@ -17,7 +17,19 @@ export const listRestaurantsQuerySchema = z
     sortBy: z.enum(["name", "rating", "priceBand", "city"]).default("rating"),
     sortOrder: z.enum(["asc", "desc"]).default("desc"),
   })
-  .strict();
+  .strict()
+  .transform((val) => ({
+    city: val.city,
+    cuisine: val.cuisine,
+    search: val.search,
+    minRating: val.minRating,
+    maxPriceBand: val.maxPriceBand,
+    isOpen: val.isOpen,
+    page: val.page,
+    limit: val.limit,
+    sortBy: val.sortBy,
+    sortOrder: val.sortOrder,
+  }));
 
 export const restaurantIdParamSchema = z.object({
   id: z.string().trim().min(1).max(10),

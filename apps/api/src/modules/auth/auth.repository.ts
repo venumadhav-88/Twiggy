@@ -99,6 +99,7 @@ function mapUserWithProfile(row: {
   isActive: boolean;
   emailVerified: boolean;
   isEvaluationUser: boolean;
+  managedRestaurantId: string | null;
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -124,6 +125,7 @@ function mapUserWithProfile(row: {
     isActive: row.isActive,
     emailVerified: row.emailVerified,
     isEvaluationUser: row.isEvaluationUser,
+    managedRestaurantId: row.managedRestaurantId ?? null,
     lastLoginAt: row.lastLoginAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

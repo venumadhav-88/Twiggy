@@ -7,17 +7,21 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
   Compass,
+  Dna,
   LogOut,
   MapPin,
   Menu,
   Package,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Store,
   User,
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/branding/brand-logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { AnimatedValue, TG_SPRING } from "@/components/animation/motion-primitives";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
@@ -26,6 +30,8 @@ import { cn } from "@/lib/utils";
 const PRIMARY_LINKS = [
   { href: "/discover", label: "Discover" },
   { href: "/restaurants", label: "Restaurants" },
+  { href: "/taste-dna", label: "Taste DNA" },
+  { href: "/quests", label: "Quests" },
   { href: "/chat", label: "AI Genie" },
   { href: "/orders", label: "Orders", requiresAuth: true },
 ] as const;
@@ -37,7 +43,15 @@ export function SiteHeader() {
   const { cart } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -68,7 +82,14 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 h-[var(--tg-nav-height)] border-b border-border bg-background/95 backdrop-blur-sm">
+    <header
+      className={cn(
+        "sticky top-0 z-40 h-[var(--tg-nav-height)] border-b bg-background/95 backdrop-blur-md transition-[border-color,box-shadow] duration-200",
+        scrolled
+          ? "border-border-strong shadow-[var(--tg-shadow-sm)]"
+          : "border-border",
+      )}
+    >
       <div className="mx-auto flex h-full max-w-[var(--tg-container-max)] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
@@ -90,7 +111,7 @@ export function SiteHeader() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative rounded-md px-3.5 py-2 text-sm font-medium transition-colors",
+                  "relative whitespace-nowrap rounded-md px-3.5 py-2 text-sm font-medium transition-colors",
                   active
                     ? "text-primary font-semibold"
                     : "text-muted-foreground hover:text-foreground",
@@ -115,6 +136,23 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {isAuthenticated && user?.role === "ADMIN" ? (
+            <Link
+              href="/admin"
+              className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-primary/30 bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover lg:inline-flex"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Admin Portal
+            </Link>
+          ) : isAuthenticated && user?.role === "RESTAURANT" ? (
+            <Link
+              href="/restaurant"
+              className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-accent/30 bg-accent px-3 text-xs font-semibold text-accent-foreground transition hover:bg-accent-hover lg:inline-flex"
+            >
+              <Store className="h-3.5 w-3.5" aria-hidden="true" />
+              Partner Hub
+            </Link>
+          ) : null}
           <NotificationBell />
           <Link
             href="/cart"
@@ -130,13 +168,13 @@ export function SiteHeader() {
             <span className="hidden sm:inline">Cart</span>
             <span
               className={cn(
-                "inline-flex min-w-5 h-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-price",
+                "inline-flex min-w-5 h-5 items-center justify-center overflow-hidden rounded-full px-1.5 text-[11px] font-bold tabular-price transition-colors",
                 cart.itemCount > 0
                   ? "bg-accent text-accent-foreground"
                   : "bg-secondary text-muted-foreground",
               )}
             >
-              {cart.itemCount}
+              <AnimatedValue value={cart.itemCount} />
             </span>
           </Link>
 
@@ -179,6 +217,26 @@ export function SiteHeader() {
                       <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                       Profile & Diet
                     </Link>
+                    {user.role === "ADMIN" ? (
+                      <Link
+                        role="menuitem"
+                        href="/admin"
+                        className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary-soft"
+                      >
+                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                        Admin Portal
+                      </Link>
+                    ) : null}
+                    {user.role === "RESTAURANT" ? (
+                      <Link
+                        role="menuitem"
+                        href="/restaurant"
+                        className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-semibold text-accent transition hover:bg-accent-soft"
+                      >
+                        <Store className="h-4 w-4" aria-hidden="true" />
+                        Partner Hub
+                      </Link>
+                    ) : null}
                     <Link
                       role="menuitem"
                       href="/addresses"
@@ -255,6 +313,13 @@ export function SiteHeader() {
               >
                 <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
                 Restaurants
+              </Link>
+              <Link
+                href="/taste-dna"
+                className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-foreground hover:bg-surface-muted"
+              >
+                <Dna className="h-4 w-4 text-accent" aria-hidden="true" />
+                Taste DNA
               </Link>
               <Link
                 href="/chat"
@@ -346,12 +411,23 @@ export function MobileBottomNav() {
                 )}
               >
                 <span className="relative">
+                  {active ? (
+                    <motion.span
+                      layoutId="tg-bottom-nav-pill"
+                      transition={TG_SPRING}
+                      className="absolute -inset-x-3 -inset-y-1 rounded-full bg-primary-soft"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   <Icon
-                    className={cn("h-5 w-5", item.href === "/chat" && active && "text-accent")}
+                    className={cn(
+                      "relative z-10 h-5 w-5",
+                      item.href === "/chat" && active && "text-accent",
+                    )}
                     aria-hidden="true"
                   />
                   {item.badge && item.badge > 0 ? (
-                    <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular-price">
+                    <span className="absolute -top-1.5 -right-2.5 z-10 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular-price">
                       {item.badge}
                     </span>
                   ) : null}
