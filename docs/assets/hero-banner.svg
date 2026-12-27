@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 390" width="1200" height="390" role="img" aria-label="Twiggy Genie Animated Hero Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#091711"/>
+      <stop offset="45%" stop-color="#123023"/>
+      <stop offset="100%" stop-color="#1D4530"/>
+    </linearGradient>
+    <radialGradient id="amberGlow" cx="80%" cy="45%" r="48%">
+      <stop offset="0%" stop-color="#E07A3F" stop-opacity="0.38"/>
+      <stop offset="60%" stop-color="#E07A3F" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#E07A3F" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emeraldGlow" cx="15%" cy="85%" r="46%">
+      <stop offset="0%" stop-color="#5AA57A" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#5AA57A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shimmerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FAF6F0" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FAF6F0" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#FAF6F0" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="goldLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E07A3F" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#F2A06E" stop-opacity="1"/>
+      <stop offset="70%" stop-color="#7CB38F" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#7CB38F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FAF6F0"/>
+      <stop offset="55%" stop-color="#FFF0DC"/>
+      <stop offset="100%" stop-color="#F6B98C"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect width="1200" height="390" rx="28"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    @keyframes spinCW { to { transform: rotate(360deg); } }
+    @keyframes spinCCW { to { transform: rotate(-360deg); } }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes floatYAlt {
+      0%, 100% { transform: translateY(-6px); }
+      50% { transform: translateY(8px); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { r: 4.5; opacity: 1; }
+      50% { r: 8.5; opacity: 0.35; }
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-450px) skewX(-18deg); }
+      100% { transform: translateX(1450px) skewX(-18deg); }
+    }
+    @keyframes steamRise {
+      0% { transform: translateY(6px); opacity: 0; }
+      40% { opacity: 0.7; }
+      100% { transform: translateY(-20px); opacity: 0; }
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.7); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+    @keyframes dashScroll { to { stroke-dashoffset: -120; } }
+    .cw { transform-box: fill-box; transform-origin: center; animation: spinCW 28s linear infinite; }
+    .ccw { transform-box: fill-box; transform-origin: center; animation: spinCCW 20s linear infinite; }
+    .floatA { animation: floatY 4.8s ease-in-out infinite; }
+    .floatB { animation: floatYAlt 5.6s ease-in-out infinite; }
+    .shimmer { animation: shimmerSweep 6.5s ease-in-out infinite; }
+    .steam1 { animation: steamRise 2.8s ease-in-out infinite; }
+    .steam2 { animation: steamRise 2.8s ease-in-out 0.9s infinite; }
+    .steam3 { animation: steamRise 2.8s ease-in-out 1.8s infinite; }
+    .pulse { animation: pulseDot 1.8s ease-in-out infinite; }
+    .tw1 { transform-box: fill-box; transform-origin: center; animation: twinkle 2.4s ease-in-out infinite; }
+    .tw2 { transform-box: fill-box; transform-origin: center; animation: twinkle 3.1s ease-in-out 0.7s infinite; }
+    .tw3 { transform-box: fill-box; transform-origin: center; animation: twinkle 2.9s ease-in-out 1.3s infinite; }
+    .dash { stroke-dasharray: 8 10; animation: dashScroll 10s linear infinite; }
+  </style>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Layered Background -->
+    <rect width="1200" height="390" fill="url(#bgGrad)"/>
+    <rect width="1200" height="390" fill="url(#amberGlow)"/>
+    <rect width="1200" height="390" fill="url(#emeraldGlow)"/>
+
+    <!-- Subtle grid texture -->
+    <g stroke="rgba(250,246,240,0.035)" stroke-width="1">
+      <line x1="0" y1="78" x2="1200" y2="78"/>
+      <line x1="0" y1="156" x2="1200" y2="156"/>
+      <line x1="0" y1="234" x2="1200" y2="234"/>
+      <line x1="0" y1="312" x2="1200" y2="312"/>
+      <line x1="200" y1="0" x2="200" y2="390"/>
+      <line x1="400" y1="0" x2="400" y2="390"/>
+      <line x1="600" y1="0" x2="600" y2="390"/>
+      <line x1="800" y1="0" x2="800" y2="390"/>
+      <line x1="1000" y1="0" x2="1000" y2="390"/>
+    </g>
+
+    <!-- Twinkling Ambient Sparkles -->
+    <path class="tw1" d="M620 72 L624 80 L632 84 L624 88 L620 96 L616 88 L608 84 L616 80 Z" fill="#F2A06E"/>
+    <path class="tw2" d="M722 308 L725 314 L731 317 L725 320 L722 326 L719 320 L713 317 L719 314 Z" fill="#7CB38F"/>
+    <path class="tw3" d="M1118 76 L1122 83 L1129 87 L1122 91 L1118 98 L1114 91 L1107 87 L1114 83 Z" fill="#FAF6F0"/>
+    <circle class="tw2" cx="84" cy="316" r="3" fill="#F2A06E"/>
+    <circle class="tw1" cx="560" cy="318" r="2.5" fill="#7CB38F"/>
+    <circle class="tw3" cx="1142" cy="306" r="3" fill="#F2A06E"/>
+
+    <!-- Shimmer Sweep Overlay -->
+    <rect class="shimmer" x="0" y="0" width="240" height="390" fill="url(#shimmerGrad)"/>
+
+    <!-- Right Animated Constellation & Cloche Logo -->
+    <g transform="translate(955 195)">
+      <!-- Outer rotating rings -->
+      <circle r="144" fill="none" stroke="rgba(250,246,240,0.09)" stroke-width="1.5" class="dash"/>
+      <g class="cw">
+        <circle r="118" fill="none" stroke="rgba(242,160,110,0.32)" stroke-width="1.5" stroke-dasharray="28 18"/>
+        <circle cx="118" cy="0" r="5" fill="#F2A06E"/>
+        <circle cx="-118" cy="0" r="4" fill="#7CB38F"/>
+      </g>
+      <g class="ccw">
+        <circle r="86" fill="none" stroke="rgba(124,179,143,0.42)" stroke-width="1.5" stroke-dasharray="14 14"/>
+        <circle cx="0" cy="-86" r="4.5" fill="#FAF6F0"/>
+        <circle cx="0" cy="86" r="4" fill="#F2A06E"/>
+      </g>
+
+      <!-- Core glowing disc -->
+      <circle r="58" fill="rgba(29,69,48,0.78)" stroke="rgba(250,246,240,0.28)" stroke-width="1.8"/>
+
+      <!-- Rising animated steam wisps -->
+      <path class="steam1" d="M-12 -22 Q-16 -32 -10 -40" fill="none" stroke="#F2A06E" stroke-width="2" stroke-linecap="round"/>
+      <path class="steam2" d="M0 -24 Q4 -36 -2 -44" fill="none" stroke="#FAF6F0" stroke-width="2" stroke-linecap="round"/>
+      <path class="steam3" d="M12 -22 Q8 -32 14 -40" fill="none" stroke="#7CB38F" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- Cloche Icon -->
+      <g class="floatA">
+        <path d="M-28 12 C-28 -11 -13 -24 0 -24 C13 -24 28 -11 28 12 Z" fill="rgba(250,246,240,0.08)" stroke="#FAF6F0" stroke-width="3" stroke-linejoin="round"/>
+        <line x1="-34" y1="17" x2="34" y2="17" stroke="#FAF6F0" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="0" cy="-28" r="3.8" fill="#F2A06E"/>
+      </g>
+
+      <!-- Floating Pill Badges -->
+      <g transform="translate(-148 -118)" class="floatA">
+        <rect x="-46" y="-15" width="92" height="30" rx="15" fill="#10291E" stroke="#F2A06E" stroke-width="1.5"/>
+        <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">🧬 Taste DNA</text>
+      </g>
+      <g transform="translate(132 -98)" class="floatB">
+        <rect x="-48" y="-15" width="96" height="30" rx="15" fill="#10291E" stroke="#7CB38F" stroke-width="1.5"/>
+        <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">⚡ 8 MCP Tools</text>
+      </g>
+      <g transform="translate(-152 108)" class="floatB">
+        <rect x="-48" y="-15" width="96" height="30" rx="15" fill="#10291E" stroke="#7CB38F" stroke-width="1.5"/>
+        <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">🛡️ Jain &amp; Veg</text>
+      </g>
+      <g transform="translate(128 112)" class="floatA">
+        <rect x="-50" y="-15" width="100" height="30" rx="15" fill="#10291E" stroke="#F2A06E" stroke-width="1.5"/>
+        <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">🏆 Food Quests</text>
+      </g>
+    </g>
+
+    <!-- Live Production Pill -->
+    <g transform="translate(72 56)">
+      <rect width="276" height="32" rx="16" fill="rgba(224,122,63,0.16)" stroke="rgba(242,160,110,0.48)" stroke-width="1.2"/>
+      <circle cx="19" cy="16" r="4.5" fill="#3ECF8E" class="pulse"/>
+      <circle cx="19" cy="16" r="4" fill="#3ECF8E"/>
+      <text x="34" y="20.5" fill="#F6C5A2" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" letter-spacing="1.4">LIVE ON VERCEL · SUPABASE PG 17</text>
+    </g>
+
+    <!-- Wordmark -->
+    <text x="72" y="168" fill="url(#titleGrad)" font-family="Georgia, 'Times New Roman', serif" font-size="78" font-weight="700" letter-spacing="-1.5">Twiggy Genie</text>
+
+    <!-- Tagline -->
+    <text x="72" y="216" fill="#FAF6F0" fill-opacity="0.9" font-family="Georgia, 'Times New Roman', serif" font-size="25" font-style="italic">Your taste has a personality. Your next meal has a mission.</text>
+
+    <!-- Animated accent divider -->
+    <rect x="72" y="246" width="540" height="2.5" rx="1.25" fill="url(#goldLine)"/>
+
+    <!-- Stats Row -->
+    <g font-family="system-ui, -apple-system, sans-serif" transform="translate(72 284)">
+      <rect x="0" y="0" width="128" height="54" rx="12" fill="rgba(250,246,240,0.06)" stroke="rgba(250,246,240,0.14)"/>
+      <text x="16" y="25" fill="#F2A06E" font-size="19" font-weight="800">120</text>
+      <text x="16" y="42" fill="#FAF6F0" fill-opacity="0.72" font-size="10.5" font-weight="600">RESTAURANTS</text>
+
+      <rect x="142" y="0" width="128" height="54" rx="12" fill="rgba(250,246,240,0.06)" stroke="rgba(250,246,240,0.14)"/>
+      <text x="158" y="25" fill="#7CB38F" font-size="19" font-weight="800">3,000</text>
+      <text x="158" y="42" fill="#FAF6F0" fill-opacity="0.72" font-size="10.5" font-weight="600">REAL DISHES</text>
+
+      <rect x="284" y="0" width="118" height="54" rx="12" fill="rgba(250,246,240,0.06)" stroke="rgba(250,246,240,0.14)"/>
+      <text x="300" y="25" fill="#FAF6F0" font-size="19" font-weight="800">6</text>
+      <text x="300" y="42" fill="#FAF6F0" fill-opacity="0.72" font-size="10.5" font-weight="600">INDIAN CITIES</text>
+
+      <rect x="416" y="0" width="126" height="54" rx="12" fill="rgba(250,246,240,0.06)" stroke="rgba(250,246,240,0.14)"/>
+      <text x="432" y="25" fill="#F2A06E" font-size="19" font-weight="800">86/86</text>
+      <text x="432" y="42" fill="#FAF6F0" fill-opacity="0.72" font-size="10.5" font-weight="600">TESTS PASSING</text>
+    </g>
+  </g>
+
+  <rect x="1.5" y="1.5" width="1197" height="387" rx="26.5" fill="none" stroke="rgba(250,246,240,0.16)" stroke-width="2"/>
+</svg>

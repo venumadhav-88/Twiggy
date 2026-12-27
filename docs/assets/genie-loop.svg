@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 220" width="1120" height="220" role="img" aria-label="The Genie Learning Loop: Know Your Taste to Discover to Complete Quest to Evolve">
+  <defs>
+    <linearGradient id="loopLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7CB38F"/>
+      <stop offset="50%" stop-color="#E07A3F"/>
+      <stop offset="100%" stop-color="#3ECF8E"/>
+    </linearGradient>
+    <linearGradient id="returnArc" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#E07A3F" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#7CB38F" stop-opacity="0.7"/>
+    </linearGradient>
+  </defs>
+  <style>
+    @keyframes flowDash { to { stroke-dashoffset: -48; } }
+    @keyframes aura {
+      0%, 100% { r: 30; opacity: 0.35; }
+      50% { r: 42; opacity: 0.05; }
+    }
+    .flow { stroke-dasharray: 8 8; animation: flowDash 2.1s linear infinite; }
+    .flowSlow { stroke-dasharray: 6 10; animation: flowDash 3.6s linear infinite; }
+    .aura1 { animation: aura 2.8s ease-in-out infinite; }
+    .aura2 { animation: aura 2.8s ease-in-out 0.7s infinite; }
+    .aura3 { animation: aura 2.8s ease-in-out 1.4s infinite; }
+    .aura4 { animation: aura 2.8s ease-in-out 2.1s infinite; }
+  </style>
+
+  <rect width="1120" height="220" rx="22" fill="#0F231B"/>
+  <rect x="1.5" y="1.5" width="1117" height="217" rx="20.5" fill="none" stroke="rgba(250,246,240,0.14)" stroke-width="1.5"/>
+
+  <text x="560" y="34" text-anchor="middle" fill="#7CB38F" font-family="system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="2">CONTINUOUS LEARNING &amp; QUEST LOOP</text>
+
+  <!-- Forward flow line -->
+  <line x1="145" y1="96" x2="975" y2="96" stroke="rgba(250,246,240,0.12)" stroke-width="3"/>
+  <line x1="145" y1="96" x2="975" y2="96" stroke="url(#loopLine)" stroke-width="4" class="flow"/>
+
+  <!-- Return feedback arc -->
+  <path d="M 975 126 Q 560 220 145 126" fill="none" stroke="url(#returnArc)" stroke-width="2" class="flowSlow"/>
+  <text x="560" y="196" text-anchor="middle" fill="#F2A06E" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">↻ Verified orders &amp; ratings continuously refine future Taste DNA picks &amp; quests</text>
+
+  <!-- Energy Orb -->
+  <circle cy="96" r="6" fill="#FAF6F0">
+    <animate attributeName="cx" values="145;975" dur="4s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Step 1 -->
+  <g transform="translate(145 96)">
+    <circle r="30" fill="#7CB38F" class="aura1"/>
+    <circle r="28" fill="#1D4530" stroke="#7CB38F" stroke-width="2.5"/>
+    <text y="5" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">01</text>
+    <text y="54" text-anchor="middle" fill="#FAF6F0" font-family="Georgia, serif" font-size="16" font-weight="600">Know Your Taste</text>
+    <text y="72" text-anchor="middle" fill="#FAF6F0" fill-opacity="0.65" font-family="system-ui, sans-serif" font-size="11">Taste DNA &amp; Guardrails</text>
+  </g>
+
+  <!-- Step 2 -->
+  <g transform="translate(420 96)">
+    <circle r="30" fill="#F2A06E" class="aura2"/>
+    <circle r="28" fill="#1D4530" stroke="#F2A06E" stroke-width="2.5"/>
+    <text y="5" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">02</text>
+    <text y="54" text-anchor="middle" fill="#FAF6F0" font-family="Georgia, serif" font-size="16" font-weight="600">Discover Dishes</text>
+    <text y="72" text-anchor="middle" fill="#FAF6F0" fill-opacity="0.65" font-family="system-ui, sans-serif" font-size="11">Real Catalog &amp; Budget Cap</text>
+  </g>
+
+  <!-- Step 3 -->
+  <g transform="translate(700 96)">
+    <circle r="30" fill="#F2A06E" class="aura3"/>
+    <circle r="28" fill="#1D4530" stroke="#F2A06E" stroke-width="2.5"/>
+    <text y="5" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">03</text>
+    <text y="54" text-anchor="middle" fill="#FAF6F0" font-family="Georgia, serif" font-size="16" font-weight="600">Complete Quest</text>
+    <text y="72" text-anchor="middle" fill="#FAF6F0" fill-opacity="0.65" font-family="system-ui, sans-serif" font-size="11">Verified XP &amp; Badges</text>
+  </g>
+
+  <!-- Step 4 -->
+  <g transform="translate(975 96)">
+    <circle r="30" fill="#E07A3F" class="aura4"/>
+    <circle r="28" fill="#E07A3F" stroke="#FAF6F0" stroke-width="2"/>
+    <text y="5" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">04</text>
+    <text y="54" text-anchor="middle" fill="#FAF6F0" font-family="Georgia, serif" font-size="16" font-weight="600">Evolve Profile</text>
+    <text y="72" text-anchor="middle" fill="#FAF6F0" fill-opacity="0.65" font-family="system-ui, sans-serif" font-size="11">Smarter Next Missions</text>
+  </g>
+</svg>

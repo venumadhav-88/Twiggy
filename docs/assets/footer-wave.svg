@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" width="1200" height="120" role="img" aria-label="Animated footer wave">
+  <defs>
+    <linearGradient id="waveA" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1D4530"/>
+      <stop offset="50%" stop-color="#143326"/>
+      <stop offset="100%" stop-color="#0D1F17"/>
+    </linearGradient>
+    <linearGradient id="waveB" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E07A3F" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#7CB38F" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#E07A3F" stop-opacity="0.55"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#waveB)">
+    <animate attributeName="d" dur="7s" repeatCount="indefinite"
+      values="M0,45 Q300,5 600,45 T1200,45 L1200,120 L0,120 Z;
+              M0,32 Q300,72 600,32 T1200,32 L1200,120 L0,120 Z;
+              M0,45 Q300,5 600,45 T1200,45 L1200,120 L0,120 Z"/>
+  </path>
+  <path fill="url(#waveA)">
+    <animate attributeName="d" dur="5.5s" repeatCount="indefinite"
+      values="M0,62 Q300,92 600,62 T1200,62 L1200,120 L0,120 Z;
+              M0,74 Q300,38 600,74 T1200,74 L1200,120 L0,120 Z;
+              M0,62 Q300,92 600,62 T1200,62 L1200,120 L0,120 Z"/>
+  </path>
+  <text x="600" y="98" text-anchor="middle" fill="#FAF6F0" fill-opacity="0.82" font-family="Georgia, serif" font-size="15" font-style="italic">Crafted for safe, intelligent, and joyful food discovery · Twiggy Genie</text>
+</svg>
