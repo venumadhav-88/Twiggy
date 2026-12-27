@@ -140,21 +140,29 @@
       </g>
 
       <!-- Floating Pill Badges -->
-      <g transform="translate(-148 -118)" class="floatA">
-        <rect x="-46" y="-15" width="92" height="30" rx="15" fill="#10291E" stroke="#F2A06E" stroke-width="1.5"/>
-        <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">🧬 Taste DNA</text>
+      <g transform="translate(-148 -118)">
+        <g class="floatA">
+          <rect x="-48" y="-15" width="96" height="30" rx="15" fill="#10291E" stroke="#F2A06E" stroke-width="1.5"/>
+          <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">🧬 Taste DNA</text>
+        </g>
       </g>
-      <g transform="translate(132 -98)" class="floatB">
-        <rect x="-48" y="-15" width="96" height="30" rx="15" fill="#10291E" stroke="#7CB38F" stroke-width="1.5"/>
-        <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">⚡ 8 MCP Tools</text>
+      <g transform="translate(132 -98)">
+        <g class="floatB">
+          <rect x="-50" y="-15" width="100" height="30" rx="15" fill="#10291E" stroke="#7CB38F" stroke-width="1.5"/>
+          <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">⚡ 8 MCP Tools</text>
+        </g>
       </g>
-      <g transform="translate(-152 108)" class="floatB">
-        <rect x="-48" y="-15" width="96" height="30" rx="15" fill="#10291E" stroke="#7CB38F" stroke-width="1.5"/>
-        <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">🛡️ Jain &amp; Veg</text>
+      <g transform="translate(-152 108)">
+        <g class="floatB">
+          <rect x="-48" y="-15" width="96" height="30" rx="15" fill="#10291E" stroke="#7CB38F" stroke-width="1.5"/>
+          <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">🛡️ Jain &amp; Veg</text>
+        </g>
       </g>
-      <g transform="translate(128 112)" class="floatA">
-        <rect x="-50" y="-15" width="100" height="30" rx="15" fill="#10291E" stroke="#F2A06E" stroke-width="1.5"/>
-        <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">🏆 Food Quests</text>
+      <g transform="translate(128 112)">
+        <g class="floatA">
+          <rect x="-52" y="-15" width="104" height="30" rx="15" fill="#10291E" stroke="#F2A06E" stroke-width="1.5"/>
+          <text y="4" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="11" font-weight="700">🏆 Food Quests</text>
+        </g>
       </g>
     </g>
 

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 210" width="1120" height="210" role="img" aria-label="Twiggy Genie Live Data & MCP Pipeline">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 210" width="1120" height="210" role="img" aria-label="Twiggy Genie Live Data &amp; MCP Pipeline">
   <defs>
     <linearGradient id="pipeBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0C1C15"/>
@@ -32,38 +32,48 @@
   <line x1="120" y1="112" x2="1000" y2="112" stroke="url(#pipeLine)" stroke-width="3" class="stream"/>
 
   <!-- Node 1: Next.js -->
-  <g transform="translate(115 112)" class="card">
-    <rect x="-78" y="-36" width="156" height="72" rx="14" fill="#10291E" stroke="#7CB38F" stroke-width="1.8"/>
-    <text y="-6" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Next.js 15 Web</text>
-    <text y="14" text-anchor="middle" fill="#7CB38F" font-family="system-ui, sans-serif" font-size="10.5">Customer · Partner · Admin</text>
+  <g transform="translate(115 112)">
+    <g class="card">
+      <rect x="-78" y="-36" width="156" height="72" rx="14" fill="#10291E" stroke="#7CB38F" stroke-width="1.8"/>
+      <text y="-6" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Next.js 15 Web</text>
+      <text y="14" text-anchor="middle" fill="#7CB38F" font-family="system-ui, sans-serif" font-size="10.5">Customer · Partner · Admin</text>
+    </g>
   </g>
 
   <!-- Node 2: Fastify API -->
-  <g transform="translate(338 112)" class="card2">
-    <rect x="-78" y="-36" width="156" height="72" rx="14" fill="#10291E" stroke="#FAF6F0" stroke-opacity="0.45" stroke-width="1.8"/>
-    <text y="-6" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Fastify 5 API</text>
-    <text y="14" text-anchor="middle" fill="#FAF6F0" fill-opacity="0.72" font-family="system-ui, sans-serif" font-size="10.5">JWT · RBAC · Safety Engine</text>
+  <g transform="translate(338 112)">
+    <g class="card2">
+      <rect x="-78" y="-36" width="156" height="72" rx="14" fill="#10291E" stroke="#FAF6F0" stroke-opacity="0.45" stroke-width="1.8"/>
+      <text y="-6" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Fastify 5 API</text>
+      <text y="14" text-anchor="middle" fill="#FAF6F0" fill-opacity="0.72" font-family="system-ui, sans-serif" font-size="10.5">JWT · RBAC · Safety Engine</text>
+    </g>
   </g>
 
   <!-- Node 3: Gemini AI -->
-  <g transform="translate(560 112)" class="card3">
-    <rect x="-78" y="-36" width="156" height="72" rx="14" fill="#1B3A2C" stroke="#F2A06E" stroke-width="2"/>
-    <text y="-6" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Gemini AI Agent</text>
-    <text y="14" text-anchor="middle" fill="#F2A06E" font-family="system-ui, sans-serif" font-size="10.5">SSE Stream · Zod Guarded</text>
+  <g transform="translate(560 112)">
+    <g class="card3">
+      <rect x="-78" y="-36" width="156" height="72" rx="14" fill="#1B3A2C" stroke="#F2A06E" stroke-width="2"/>
+      <text y="-6" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Gemini AI Agent</text>
+      <text y="14" text-anchor="middle" fill="#F2A06E" font-family="system-ui, sans-serif" font-size="10.5">SSE Stream · Zod Guarded</text>
+    </g>
   </g>
 
   <!-- Node 4: Remote MCP -->
-  <g transform="translate(782 112)" class="card2">
-    <rect x="-78" y="-36" width="156" height="72" rx="14" fill="#10291E" stroke="#E07A3F" stroke-width="1.8"/>
-    <text y="-6" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Remote MCP /mcp</text>
-    <text y="14" text-anchor="middle" fill="#F2A06E" font-family="system-ui, sans-serif" font-size="10.5">8 Streamable HTTP Tools</text>
+  <g transform="translate(782 112)">
+    <g class="card2">
+      <rect x="-78" y="-36" width="156" height="72" rx="14" fill="#10291E" stroke="#E07A3F" stroke-width="1.8"/>
+      <text y="-6" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Remote MCP /mcp</text>
+      <text y="14" text-anchor="middle" fill="#F2A06E" font-family="system-ui, sans-serif" font-size="10.5">8 Streamable HTTP Tools</text>
+    </g>
   </g>
 
   <!-- Node 5: Supabase PG 17 -->
-  <g transform="translate(1005 112)" class="card">
-    <rect x="-78" y="-36" width="156" height="72" rx="14" fill="#10291E" stroke="#3ECF8E" stroke-width="1.8"/>
-    <text y="-6" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Supabase PG 17</text>
-    <text y="14" text-anchor="middle" fill="#3ECF8E" font-family="system-ui, sans-serif" font-size="10.5">33 Models · RLS Enabled</text>
+  <g transform="translate(1005 112)">
+    <g class="card">
+      <rect x="-78" y="-36" width="156" height="72" rx="14" fill="#10291E" stroke="#3ECF8E" stroke-width="1.8"/>
+      <text y="-6" text-anchor="middle" fill="#FAF6F0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Supabase PG 17</text>
+      <text y="14" text-anchor="middle" fill="#3ECF8E" font-family="system-ui, sans-serif" font-size="10.5">33 Models · RLS Enabled</text>
+    </g>
   </g>
 
   <!-- Traveling glowing dots -->

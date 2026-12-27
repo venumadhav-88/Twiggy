@@ -12,9 +12,9 @@ import {
   TasteDnaService,
 } from "../../src/modules/taste-dna/index.js";
 import type { ProfileRepository } from "../../src/modules/profile/profile.repository.js";
-import type { UserProfileEntity } from "../../src/modules/profile/profile.types.js";
+import type { ProfileEntity } from "../../src/modules/auth/auth.types.js";
 
-function makeProfileRepo(profile: UserProfileEntity): ProfileRepository {
+function makeProfileRepo(profile: ProfileEntity): ProfileRepository {
   return {
     async findByUserId() {
       return profile;
@@ -99,7 +99,7 @@ function setup(options?: {
   aiFail?: boolean;
 }) {
   const userId = "user-quest-test";
-  const profile: UserProfileEntity = {
+  const profile: ProfileEntity = {
     id: "prof-1",
     userId,
     diet: options?.diet ?? Diet.VEG,
